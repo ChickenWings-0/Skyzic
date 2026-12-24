@@ -19,7 +19,7 @@ Picked for each song, or pinned by the user. Fast lyrics lean towards Chrome and
 |---|---|---|---|
 | **Afterglow** (default) | Hot glowing letters, haze, film grain, wet black floor | Most songs | League Gothic |
 | **Chrome** | Liquid-metal letters that pool together from droplets | Rap, electronic | Dela Gothic One |
-| **Eclipse** | A black hole wrapped in a wide ring of light. In the chorus, the ring frames huge words on pure black | R&B, slow songs | Inter Tight |
+| **Eclipse** | A black hole wrapped in a wide ring of light. The camera keeps gliding into the middle of it, where the ring frames the words on pure black, and spends most of the song there. A chorus cuts straight in | R&B, slow songs | Inter Tight |
 | **Pulse** | The album cover as a record made of half a million points of light | Songs with no lyrics | League Gothic |
 
 ## Pulse, shape by shape

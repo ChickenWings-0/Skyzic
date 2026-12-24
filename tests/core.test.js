@@ -455,6 +455,32 @@ test('a version timed to another recording is avoided', async () => {
     assert.ok(alone.unsure && alone.syncedLyrics, 'kept for now, checked again next time');
 });
 
+test('Eclipse spends most of a song inside the black hole, and moves there smoothly', () => {
+    const still = { bass: 0, mid: 0, high: 0, level: 0, beat: 0 };
+    // Forty made-up lines, a chorus in the middle, and a long break without words.
+    const text = Array.from({ length: 40 }, (_, i) => {
+        const at = 5 + i * 4 + (i > 25 ? 50 : 0);
+        return `[${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}.00]${[12, 13, 30, 31].includes(i) ? ['Pull me under now', 'Never let me go'][i % 2] : `Made up line number ${'abcdefghijklmnopqrstuvwxyzabcdefghijklmnop'[i]}${i}`}`;
+    }).join('\n');
+    const show = compose({ title: 'Long Orbit', artist: 'Made Up', duration: 230 }, parseLrc(text), 'eclipse');
+    const from = show.lines[0].from, to = show.lines.at(-1).from;
+    let inside = 0, all = 0, before = sample(show, from, still).uniforms.uSwell;
+    for (let t = from; t < to; t += 1 / 60) {
+        const now = sample(show, t, still).uniforms.uSwell;
+        if (!show.dives.some(d => d.cut && Math.abs(d.from - t) < 0.05))
+            assert.ok(Math.abs(now - before) < 0.02, `jumps at ${t.toFixed(2)}`);
+        before = now;
+        all++;
+        inside += now > 0.5;
+    }
+    assert.ok(inside / all > 0.55 && inside / all < 0.85, `${Math.round(100 * inside / all)}% inside`);
+    assert.ok(show.dives.length >= 6, `${show.dives.length} visits`);
+    assert.ok(show.drops.length && show.drops.every(d => show.dives.some(v => v.cut)), 'a chorus still cuts straight in');
+    for (const l of show.lines.filter(l => l.flip))
+        assert.ok(l.x === 0 && l.y === 0 && l.width <= 1.22, 'lines sung inside sit in the middle');
+    assert.equal(compose({ title: 'x', artist: 'y', duration: 230 }, parseLrc(text), 'chrome').dives.length, 0);
+});
+
 test('a lookup that is cut off partway is not taken for a song without lyrics', async () => {
     const song = { title: 'Paper Boats', artist: 'Someone', duration: 200, album: '', browser: false };
     const other = { id: 9, trackName: 'Other', artistName: 'Else', duration: 100, syncedLyrics: '[00:01.00]no' };
