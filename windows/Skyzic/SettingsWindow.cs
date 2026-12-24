@@ -1,0 +1,172 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using CheckBox = System.Windows.Controls.CheckBox;
+using ComboBox = System.Windows.Controls.ComboBox;
+using TextBox = System.Windows.Controls.TextBox;
+using Button = System.Windows.Controls.Button;
+using Orientation = System.Windows.Controls.Orientation;
+using HorizontalAlignment = System.Windows.HorizontalAlignment;
+
+namespace Skyzic;
+
+sealed class SettingsWindow : Window
+{
+    readonly Settings s;
+    readonly Action apply;
+
+    public SettingsWindow(Settings settings, Action apply, Action<string> demo)
+    {
+        s = settings;
+        this.apply = apply;
+        Title = "Skyzic settings";
+        Width = 620;
+        Height = 720;
+        MinWidth = 480;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+
+        var stage = Page();
+        Shortcut(stage, "Shortcut", "Starts the show right away, or closes it", () => s.Hotkey, v => s.Hotkey = v);
+        Check(stage, "Start when idle", "Only while music is playing. Stage is not a lock screen.", () => s.StageIdle, v => s.StageIdle = v);
+        Slide(stage, "Idle minutes", 1, 60, "", () => s.StageIdleMinutes, v => s.StageIdleMinutes = v);
+        Pick(stage, "Show on", [("primary", "Main monitor"), ("secondary", "Second monitor"), ("all", "All monitors")], () => s.StageMonitors, v => s.StageMonitors = v);
+        Pick(stage, "Style", [("auto", "Pick for each song"), ("afterglow", "Afterglow"), ("chrome", "Chrome"), ("velvet", "Velvet")], () => s.StageStyle, v => s.StageStyle = v);
+        Check(stage, "Calm mode", "Less movement, and no cuts to black", () => s.StageCalm, v => s.StageCalm = v);
+        var previews = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+        foreach (var name in new[] { "Afterglow", "Chrome", "Velvet", "Pulse" })
+        {
+            var b = new Button { Content = name, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(14, 6, 14, 6) };
+            b.Click += (_, _) => demo(name.ToLowerInvariant());
+            previews.Children.Add(b);
+        }
+        Row(stage, "Preview", "Plays a short made-up song. Press any key to close it.", previews, below: true);
+
+        var wave = Page();
+        Check(wave, "Show waves on the taskbar", null, () => s.WaveEnabled, v => s.WaveEnabled = v);
+        Pick(wave, "Place", [("behind", "Behind a see-through taskbar"), ("strip", "Its own strip (hide the taskbar)")], () => s.WavePlace, v => s.WavePlace = v,
+            "If the taskbar stays solid, turn on \"Automatically hide the taskbar\" in Windows and choose the strip");
+        Shortcut(wave, "Shortcut", "Turns Wave Bar on or off", () => s.WaveHotkey, v => s.WaveHotkey = v);
+        Pick(wave, "Pattern", [("smooth", "Smooth waves"), ("liquid", "Liquid"), ("ribbons", "Ribbons"), ("bars", "Bars")], () => s.WavePattern, v => s.WavePattern = v);
+        Slide(wave, "Transparency", 0, 100, "%", () => s.WaveTransparency, v => s.WaveTransparency = v);
+        Slide(wave, "Height", 20, 150, "%", () => s.WaveHeight, v => s.WaveHeight = v);
+        Slide(wave, "Brightness", 10, 150, "%", () => s.WaveStrength, v => s.WaveStrength = v);
+        Slide(wave, "Shade behind icons", 0, 100, "%", () => s.WaveTint, v => s.WaveTint = v);
+        Pick(wave, "Colors from", [("album", "Album cover"), ("accent", "Windows accent color"), ("custom", "Your own colors")], () => s.WaveColor, v => s.WaveColor = v);
+        Color(wave, "Main color", () => s.WaveColorOne, v => s.WaveColorOne = v);
+        Color(wave, "Highlight color", () => s.WaveColorTwo, v => s.WaveColorTwo = v);
+        Pick(wave, "Reacts to", [("mix", "The whole mix"), ("bass", "Bass"), ("tempo", "Only the tempo")], () => s.WaveReact, v => s.WaveReact = v);
+        Slide(wave, "Sensitivity", 30, 250, "%", () => s.WaveSensitivity, v => s.WaveSensitivity = v);
+        Pick(wave, "Speed", [("auto", "Follows the song's BPM"), ("custom", "Custom BPM")], () => s.WaveBpmMode, v => s.WaveBpmMode = v);
+        Slide(wave, "Custom BPM", 30, 240, "", () => s.WaveBpm, v => s.WaveBpm = v);
+        Pick(wave, "When music pauses", [("normal", "Return to the normal taskbar"), ("flat", "Settle to a flat line")], () => s.WavePaused, v => s.WavePaused = v);
+        Slide(wave, "Frames per second", 15, 240, "", () => s.WaveFps, v => s.WaveFps = v);
+
+        var general = Page();
+        Check(general, "Start with Windows", null, () => s.StartWithWindows, v => s.StartWithWindows = v);
+        Check(general, "Look up lyrics online", "Sends the song's title, artist, album and length to lrclib.net. Nothing else is sent, and sound never leaves this computer.",
+            () => s.OnlineLyrics, v => s.OnlineLyrics = v);
+
+        var tabs = new System.Windows.Controls.TabControl { Margin = new Thickness(12) };
+        foreach (var (title, page) in new[] { ("Stage", stage), ("Wave Bar", wave), ("General", general) })
+            tabs.Items.Add(new TabItem { Header = title, Content = new ScrollViewer { Content = page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
+        Content = tabs;
+    }
+
+    static StackPanel Page() => new() { Margin = new Thickness(16, 12, 16, 16) };
+
+    static void Row(StackPanel page, string title, string? note, FrameworkElement control, bool below = false)
+    {
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
+        text.Children.Add(new TextBlock { Text = title, FontSize = 14 });
+        if (note is not null)
+            text.Children.Add(new TextBlock { Text = note, FontSize = 12, Opacity = 0.75, TextWrapping = TextWrapping.Wrap });
+        System.Windows.Automation.AutomationProperties.SetName(control, title);
+        var row = new DockPanel { Margin = new Thickness(0, 0, 0, 18) };
+        DockPanel.SetDock(control, below ? Dock.Bottom : Dock.Right);
+        control.VerticalAlignment = VerticalAlignment.Center;
+        row.Children.Add(control);
+        row.Children.Add(text);
+        page.Children.Add(row);
+    }
+
+    void Check(StackPanel page, string title, string? note, Func<bool> get, Action<bool> set)
+    {
+        var box = new CheckBox { IsChecked = get(), MinWidth = 0 };
+        box.Click += (_, _) =>
+        {
+            set(box.IsChecked == true);
+            apply();
+        };
+        Row(page, title, note, box);
+    }
+
+    void Pick(StackPanel page, string title, (string Id, string Name)[] options, Func<string> get, Action<string> set, string? note = null)
+    {
+        var box = new ComboBox { Width = 260, ItemsSource = options.Select(o => o.Name).ToList(), SelectedIndex = Math.Max(0, Array.FindIndex(options, o => o.Id == get())) };
+        box.SelectionChanged += (_, _) =>
+        {
+            set(options[box.SelectedIndex].Id);
+            apply();
+        };
+        Row(page, title, note, box);
+    }
+
+    void Slide(StackPanel page, string title, int low, int high, string unit, Func<int> get, Action<int> set)
+    {
+        var value = new TextBlock { Width = 48, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Text = $"{get()}{unit}" };
+        var slider = new Slider { Minimum = low, Maximum = high, Value = get(), Width = 204, IsSnapToTickEnabled = true, TickFrequency = 1, SmallChange = 1, LargeChange = 10 };
+        System.Windows.Automation.AutomationProperties.SetName(slider, title);
+        slider.ValueChanged += (_, _) =>
+        {
+            set((int)slider.Value);
+            value.Text = $"{(int)slider.Value}{unit}";
+            apply();
+        };
+        var both = new StackPanel { Orientation = Orientation.Horizontal, Children = { slider, value } };
+        Row(page, title, null, both);
+    }
+
+    void Color(StackPanel page, string title, Func<string> get, Action<string> set)
+    {
+        var swatch = new Button { Width = 64, Height = 28, HorizontalAlignment = HorizontalAlignment.Right };
+        void Paint() => swatch.Background = (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString(get())!;
+        Paint();
+        swatch.Click += (_, _) =>
+        {
+            using var dialog = new System.Windows.Forms.ColorDialog { FullOpen = true, Color = System.Drawing.ColorTranslator.FromHtml(get()) };
+            if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+                return;
+            set($"#{dialog.Color.R:x2}{dialog.Color.G:x2}{dialog.Color.B:x2}");
+            Paint();
+            apply();
+        };
+        Row(page, title, "Used when \"Your own colors\" is chosen", swatch);
+    }
+
+    void Shortcut(StackPanel page, string title, string note, Func<string> get, Action<string> set)
+    {
+        var box = new TextBox { Width = 180, Text = get(), IsReadOnly = true, TextAlignment = TextAlignment.Center };
+        box.GotKeyboardFocus += (_, _) => box.Text = "Press the new shortcut";
+        box.LostKeyboardFocus += (_, _) => box.Text = get();
+        box.PreviewKeyDown += (_, e) =>
+        {
+            var key = e.Key == Key.System ? e.SystemKey : e.Key;
+            if (key == Key.Tab)
+                return;
+            e.Handled = true;
+            var name = key is >= Key.D0 and <= Key.D9 ? ((char)('0' + (key - Key.D0))).ToString() : key.ToString();
+            var m = Keyboard.Modifiers;
+            var text = string.Join("+", new[]
+            {
+                m.HasFlag(ModifierKeys.Control) ? "Ctrl" : null, m.HasFlag(ModifierKeys.Alt) ? "Alt" : null,
+                m.HasFlag(ModifierKeys.Shift) ? "Shift" : null, name,
+            }.Where(p => p is not null));
+            if (Logic.ParseHotkey(text) is null)
+                return;
+            set(text);
+            box.Text = text;
+            apply();
+        };
+        Row(page, title, note, box);
+    }
+}
