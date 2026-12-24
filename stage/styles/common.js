@@ -33,7 +33,9 @@ Ink ink(vec2 p){
   k.d = uN == 0 ? 9. : s.r * uBox.z + away;
   k.soft = uN == 0 ? 9. : s.a * uBox.z + away;
   vec4 w = uW[clamp(int(s.g + .5), 0, max(uN - 1, 0))];
-  k.age = uT - w.x; k.len = w.y; k.power = w.z; k.u = s.b;
+  k.age = uT - w.x; k.len = w.y; k.power = w.z;
+  // Lyrics light up from left to right. Title words come in whole.
+  k.u = uTitle > .5 ? 0. : s.b;
   return k;
 }
 vec2 screen(){ return (gl_FragCoord.xy - .5 * uRes) / uRes.y; }

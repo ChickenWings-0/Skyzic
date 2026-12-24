@@ -86,8 +86,10 @@ void main(){
     wall += uKey * .30 * exp(-dot(p - vec2(0, .30), p - vec2(0, .30)) * 26.) * (.4 + uPunch);
     if (uN > 0){
       Ink s = ink(p * 1.01);
-      wall *= 1. - .42 * smoothstep(.006, -.006, s.d) * (1. - uOut);
-      wall *= 1. - .35 * smoothstep(.06, -.02, ink(p + vec2(-.012, .022)).d) * (1. - uOut);
+      // a word only casts its shadow once it's there
+      wall *= 1. - .42 * smoothstep(.006, -.006, s.d) * smoothstep(0., .14, s.age) * (1. - uOut);
+      Ink f = ink(p + vec2(-.012, .022));
+      wall *= 1. - .35 * smoothstep(.06, -.02, f.d) * smoothstep(0., .14, f.age) * (1. - uOut);
     }
     bg = wall * uWall;
   }
