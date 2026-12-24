@@ -37,7 +37,23 @@ function writeJson(path, value) {
     }
 }
 
-function get(url, cancel) {
+const wait = seconds => new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, seconds * 1000, () => (resolve(), GLib.SOURCE_REMOVE)));
+
+// Asked to slow down? Wait as long as the server says, then try once more.
+async function get(url, cancel) {
+    try {
+        return await ask(url, cancel);
+    } catch (e) {
+        if (!e.busy)
+            throw e;
+        await wait(e.busy);
+        if (cancel?.is_cancelled())
+            throw e;
+        return ask(url, cancel);
+    }
+}
+
+function ask(url, cancel) {
     return new Promise((resolve, reject) => {
         const msg = Soup.Message.new('GET', url);
         if (!msg)
@@ -47,8 +63,12 @@ function get(url, cancel) {
                 const bytes = s.send_and_read_finish(res);
                 if (msg.status_code === 404)
                     return resolve(null);
-                if (msg.status_code !== 200)
-                    throw new Error(`Server answered ${msg.status_code}`);
+                if (msg.status_code !== 200) {
+                    const error = new Error(`Server answered ${msg.status_code}`);
+                    if (msg.status_code === 429)
+                        error.busy = Math.min(20, Math.max(2, Number(msg.response_headers.get_one('Retry-After')) || 5));
+                    throw error;
+                }
                 resolve(bytes);
             } catch (e) {
                 reject(e);
@@ -62,19 +82,23 @@ export async function findLyrics(song, { online = true, cancel = null } = {}) {
     const path = GLib.build_filenamev([folder('lyrics'), `${keyOf(song)}.json`]);
     const now = Date.now() / 1000;
     const saved = readJson(path);
-    // Songs with no lyrics are asked about again after a week.
-    if (saved && (saved.found || now - saved.at < 7 * DAY))
+    // Songs with no lyrics are asked about again after a week, or if an older version missed them.
+    if (saved && (saved.found || saved.why && now - saved.at < 7 * DAY))
         return answer(saved.found, 'saved');
     if (!online || !song.title)
         return answer(null, 'off');
     try {
+        // Why a song was missed is kept beside it, on this computer only.
+        let why;
         const found = await lookup(song, async url => {
             if (cancel?.is_cancelled())
                 throw new Error('Cancelled');
             const bytes = await get(url, cancel);
             return bytes ? JSON.parse(new TextDecoder().decode(bytes.toArray())) : null;
-        }, API);
-        writeJson(path, { at: now, found });
+        }, API, reason => {
+            why = reason;
+        });
+        writeJson(path, { at: now, found, why });
         return answer(found, 'online');
     } catch (e) {
         if (!cancel?.is_cancelled())
@@ -157,4 +181,18 @@ const devicePath = () => GLib.build_filenamev([folder('.', GLib.get_user_data_di
 export const deviceOffset = name => readJson(devicePath())?.[name] ?? 0;
 export function setDeviceOffset(name, seconds) {
     writeJson(devicePath(), { ...readJson(devicePath()), [name]: seconds });
+}
+
+// Calls back with the name of the output in use, such as a Bluetooth headset.
+export function findOutput(done) {
+    try {
+        const p = Gio.Subprocess.new(['pactl', 'get-default-sink'], Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
+        p.communicate_utf8_async(null, null, (proc, res) => {
+            const name = proc.communicate_utf8_finish(res)[1]?.trim();
+            if (name)
+                done(name);
+        });
+    } catch {
+        // Without it, timing just isn't remembered per output.
+    }
 }

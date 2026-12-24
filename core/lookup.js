@@ -2,12 +2,13 @@
 // or to null when the service has no answer (404), and throws when it can't be reached.
 
 import { guesses } from './names.js';
-import { pick } from './match.js';
+import { pick, explain } from './match.js';
 
 export const LRCLIB = 'https://lrclib.net/api';
 const query = o => Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
-export async function lookup(song, get, api = LRCLIB) {
+// onMiss, if given, is told why nothing was found.
+export async function lookup(song, get, api = LRCLIB, onMiss = null) {
     const list = guesses(song);
     const seen = new Map();
     const add = items => [items].flat().filter(Boolean).forEach(r => seen.set(r.id, r));
@@ -26,8 +27,21 @@ export async function lookup(song, get, api = LRCLIB) {
             failed = e;
         }
     }
-    if (failed && !seen.size)
+    // Cut off partway is not the same as "this song has no lyrics".
+    // With many possible artists, ask by title alone and let the matching decide.
+    if (list.byTitle && !failed) {
+        try {
+            add(await get(`${api}/search?${query({ track_name: list.byTitle })}`));
+            const best = pick(song, list, [...seen.values()]);
+            if (best)
+                return keep(best.found);
+        } catch (e) {
+            failed = e;
+        }
+    }
+    if (failed)
         throw failed;
+    onMiss?.({ title: song.title, artist: song.artist, album: song.album, duration: song.duration, browser: !!song.browser, tried: list.slice(0, 4), ...explain(song, list, [...seen.values()]) });
     return null;
 }
 

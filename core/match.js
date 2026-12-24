@@ -54,10 +54,16 @@ export function lengthScore(a, b) {
     return 0;
 }
 
+export function parts(guess, duration, found) {
+    return {
+        title: similarity(guess.title, found.trackName),
+        artist: artistSimilarity(guess.artist, found.artistName),
+        length: lengthScore(duration, found.duration),
+    };
+}
+
 export function score(guess, duration, found) {
-    const title = similarity(guess.title, found.trackName);
-    const artist = artistSimilarity(guess.artist, found.artistName);
-    const length = lengthScore(duration, found.duration);
+    const { title, artist, length } = parts(guess, duration, found);
     if (title < 0.72 || artist < 0.6 || length === 0)
         return 0;
     return 0.45 * title + 0.35 * artist + 0.2 * length;
@@ -82,4 +88,21 @@ export function pick(song, guessList, results) {
         }
     }
     return best;
+}
+
+// Why nothing was good enough: the closest result and how it compared. For the saved record of misses.
+export function explain(song, guessList, results) {
+    let closest = null;
+    for (const found of results) {
+        for (const guess of guessList) {
+            const p = parts(guess, song.duration, found);
+            const sum = p.title + p.artist + p.length;
+            if (!closest || sum > closest.sum)
+                closest = { sum, title: found.trackName, artist: found.artistName, duration: found.duration, timed: !!found.syncedLyrics, ...Object.fromEntries(Object.entries(p).map(([k, v]) => [`${k}Match`, +v.toFixed(2)])) };
+        }
+    }
+    const reason = !closest ? 'no results' : !closest.timed && closest.sum > 2.4 ? 'found, but without timing' : 'no close match';
+    if (closest)
+        delete closest.sum;
+    return { reason, results: results.length, closest };
 }
