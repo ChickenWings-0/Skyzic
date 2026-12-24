@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Skyzic Stage</title>
+<style>
+@font-face { font-family: "League Gothic"; src: url("fonts/league-gothic-400-latin.woff2") format("woff2"); }
+@font-face { font-family: "Dela Gothic One"; src: url("fonts/dela-gothic-one-400-latin.woff2") format("woff2"); }
+@font-face { font-family: "Bodoni Moda"; font-style: italic; font-weight: 700; src: url("fonts/bodoni-moda-700-italic-latin.woff2") format("woff2"); }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
+canvas { display: block; width: 100vw; height: 100vh; }
+#note {
+  position: fixed; inset: auto 0 4vh; text-align: center; color: #b9b2aa;
+  font: 26px/1.2 "League Gothic", "Noto Sans", sans-serif; letter-spacing: .05em;
+  opacity: 0; transition: opacity .6s cubic-bezier(.16, 1, .3, 1);
+}
+#note.on { opacity: 1; }
+#note b { font-weight: 400; color: #fff; }
+#error { position: fixed; inset: 0; display: none; place-content: center; padding: 10vw; color: #eee; font: 20px/1.5 monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="Animated lyric visuals"></canvas>
+<div id="note" role="status"></div>
+<div id="error" role="alert"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
