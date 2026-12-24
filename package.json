@@ -1,0 +1,10 @@
+{
+  "name": "skyzic",
+  "version": "0.1.0",
+  "description": "One button turns your screen into the song you're playing",
+  "author": "ChickenWings-0",
+  "license": "GPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test \"tests/*.test.js\"" }
+}
