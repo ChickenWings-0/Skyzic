@@ -75,6 +75,7 @@ export default class SkyzicPreferences extends ExtensionPreferences {
         const idle = toggle(start, 'stage-idle', _('Start when idle'), _('Only while music is playing. Stage is not a lock screen.'));
         const minutes = spin(start, 'stage-idle-minutes', _('Idle minutes'));
         idle.bind_property('active', minutes, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
+        toggle(start, 'stage-stay', _('Stay open until I press Esc'), _('The mouse and other keys won\'t close the show.'));
         choice(start, 'stage-monitors', _('Show on'), [['primary', _('Main monitor')], ['secondary', _('Second monitor')], ['all', _('All monitors')]]);
 
         const look = group(stage, _('Look'));
@@ -85,7 +86,7 @@ export default class SkyzicPreferences extends ExtensionPreferences {
         const words = group(stage, _('Lyrics'), _('For the show and the top bar'));
         toggle(words, 'lyrics-latin', _('Show Hindi, Punjabi and Urdu in English letters'), _('Converted automatically, so some spellings may be a little off.'));
 
-        const preview = group(stage, _('Preview'), _('Plays a short made-up song. Press any key to close it.'));
+        const preview = group(stage, _('Preview'), _('Plays a short made-up song. Press Esc to close it.'));
         const buttons = new Gtk.Box({ spacing: 12, homogeneous: true });
         for (const [id, name] of [['afterglow', 'Afterglow'], ['chrome', 'Chrome'], ['eclipse', 'Eclipse'], ['pulse', 'Pulse']]) {
             const b = new Gtk.Button({ label: name });
@@ -105,7 +106,7 @@ export default class SkyzicPreferences extends ExtensionPreferences {
             ['[   ]', _('Move the lyrics earlier or later. Remembered for each speaker or headphone, and for each video.')],
             ['1  2  3', _('Switch between Afterglow, Chrome and Eclipse')],
             ['0', _('Go back to the style picked for the song')],
-            [_('Any other key'), _('Close the show')],
+            ['Esc', _('Close the show. Any other key does too, unless it\'s set to stay open.')],
         ])
             keys.add(new Adw.ActionRow({ title, subtitle }));
 

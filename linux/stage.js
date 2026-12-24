@@ -107,7 +107,7 @@ class StageApp {
         if (message.type === 'ready') {
             entry.ready = true;
             const style = settings.get_string('stage-style');
-            this.#tell(entry, `skyzic.settings(${JSON.stringify({ style, calm: settings.get_boolean('stage-calm'), latin: settings.get_boolean('lyrics-latin') })})`);
+            this.#tell(entry, `skyzic.settings(${JSON.stringify({ style, calm: settings.get_boolean('stage-calm'), stay: settings.get_boolean('stage-stay'), latin: settings.get_boolean('lyrics-latin') })})`);
             if (this.sent)
                 this.#tell(entry, this.sent);
             if (this.tracker)

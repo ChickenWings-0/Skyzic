@@ -5,7 +5,7 @@ import GLib from 'gi://GLib';
 import Soup from 'gi://Soup?version=3.0';
 import GdkPixbuf from 'gi://GdkPixbuf';
 import { fold } from '../core/names.js';
-import { lookup, LRCLIB } from '../core/lookup.js';
+import { lookup, LRCLIB, RULES } from '../core/lookup.js';
 import { readLyrics } from '../core/lyrics.js';
 import { paletteFromPixels, paletteFromSeed, seedOf } from '../core/palette.js';
 
@@ -83,10 +83,10 @@ export async function findLyrics(song, { online = true, cancel = null } = {}) {
     const now = Date.now() / 1000;
     const saved = readJson(path);
     // Songs with no lyrics are asked about again after a week, or if an older version missed them.
-    if (saved && (saved.found || saved.why && now - saved.at < 7 * DAY))
+    if (saved && (saved.found ? saved.rules === RULES : saved.why && now - saved.at < 7 * DAY))
         return answer(saved.found, 'saved');
     if (!online || !song.title)
-        return answer(null, 'off');
+        return answer(saved?.found ?? null, 'off');
     try {
         // Why a song was missed is kept beside it, on this computer only.
         let why;
@@ -97,13 +97,13 @@ export async function findLyrics(song, { online = true, cancel = null } = {}) {
             return bytes ? JSON.parse(new TextDecoder().decode(bytes.toArray())) : null;
         }, API, reason => {
             why = reason;
-        });
-        writeJson(path, { at: now, found, why });
+        }) ?? saved?.found ?? null;
+        writeJson(path, { at: now, rules: found?.unsure ? 0 : RULES, found, why });
         return answer(found, 'online');
     } catch (e) {
         if (!cancel?.is_cancelled())
             console.warn(`Skyzic could not reach the lyrics service: ${e.message}`);
-        return answer(null, 'unreachable');
+        return answer(saved?.found ?? null, 'unreachable');
     }
 }
 

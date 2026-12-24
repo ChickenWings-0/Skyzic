@@ -5,6 +5,7 @@ import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { cleanTitle, cleanArtist, mainArtist, guesses, fold } from '../core/names.js';
 import { similarity, pick, score } from '../core/match.js';
+import { mistimed } from '../core/agree.js';
 import { parseLrc, parseLyricsFile, readLyrics, syllables, splitWords } from '../core/lyrics.js';
 import { compose, findChoruses, wrap, sample, titleCard, pickStyle } from '../core/compose.js';
 import { paletteFromPixels, seedOf } from '../core/palette.js';
@@ -310,7 +311,7 @@ test('lookup sends little, stops early, and survives failures', async () => {
     const asked = [];
     const word = result({ id: 5, hasWordSync: true, lyricsfile: 'x', plainLyrics: 'dropped' });
     const found = await lookup(song, async url => (asked.push(url), word), 'http://x');
-    assert.equal(asked.length, 1);
+    assert.equal(asked.length, 2, 'one exact question, one to compare versions');
     assert.deepEqual([...new URL(asked[0]).searchParams.keys()], ['artist_name', 'track_name', 'album_name', 'duration']);
     assert.equal(found.plainLyrics, undefined);
     assert.equal(await lookup(song, async () => null, 'http://x'), null);
@@ -429,6 +430,29 @@ test('steady music still changes shape now and then, and calm mode never flashes
     for (let t = 0; t < 60; t += 1 / 60)
         paused.step({ bass: 0, mid: 0, high: 0, level: 0, beat: 0 }, 1 / 60, { playing: false });
     assert.equal(paused.drops, 0);
+});
+
+test('a version timed to another recording is avoided', async () => {
+    const song = { title: 'Night Bus', artist: 'Paper Lanterns', album: 'Late', duration: 200, browser: false };
+    const words = ['The night bus never waits', 'Paper lanterns on the river', 'Nobody knows the last stop', 'Hold the window open wide', 'We were almost home by then', 'Counting every yellow light'];
+    const timed = by => words.map((w, i) => `[00:${(30 + i * 4 - by).toFixed(2)}]${w}`).join('\n');
+    const early = result({ id: 1, syncedLyrics: timed(20), hasWordSync: true, lyricsfile: 'x' });
+    const right = [2, 3, 4].map(id => result({ id, duration: 198, syncedLyrics: timed(id / 10) }));
+    assert.deepEqual([...mistimed(song, [early, ...right])], [early]);
+    assert.equal(pick(song, guesses(song), [early, ...right]).found, right[0]);
+    // Two that disagree can't settle it, and other lengths or other songs don't count.
+    assert.equal(mistimed(song, [early, right[0]]).size, 0);
+    assert.equal(mistimed(song, [early, ...right.map(r => ({ ...r, duration: 260 }))]).size, 0);
+    assert.equal(mistimed(song, [early, ...right.map(r => ({ ...r, syncedLyrics: '[00:01.00]Something else entirely' }))]).size, 0);
+    assert.equal(pick(song, guesses(song), [early]).found, early, 'better than nothing');
+    const found = await lookup(song, async url => url.includes('/get?') ? early : [early, ...right], 'http://x');
+    assert.equal(found.syncedLyrics, right[0].syncedLyrics);
+    const alone = await lookup(song, async url => {
+        if (url.includes('/get?'))
+            return early;
+        throw new Error('429');
+    }, 'http://x');
+    assert.ok(alone.unsure && alone.syncedLyrics, 'kept for now, checked again next time');
 });
 
 test('a lookup that is cut off partway is not taken for a song without lyrics', async () => {

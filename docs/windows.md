@@ -77,6 +77,7 @@ With a stand-in player on one 2560x1440, 144 Hz screen and an RTX 4070 laptop:
 - [ ] With TranslucentTB: the taskbar slides in over the waves cleanly, and they hide during fullscreen films and games
 - [ ] Clicks reach the taskbar through the waves
 - [ ] The strip hides during fullscreen games and films, and comes back after
+- [ ] With "Stay open until I press Esc" on, only Esc closes the show, also after an idle start
 - [ ] Idle start, that any key closes it, and that it stays away during games and films
 - [ ] Bluetooth headphones
 - [ ] Two monitors with different scaling

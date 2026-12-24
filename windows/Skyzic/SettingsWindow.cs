@@ -33,6 +33,7 @@ sealed class SettingsWindow : Window
         Shortcut(stage, "Shortcut", "Starts the show right away, or closes it", () => s.Hotkey, v => s.Hotkey = v);
         Check(stage, "Start when idle", "Only while music is playing. Stage is not a lock screen.", () => s.StageIdle, v => s.StageIdle = v);
         Slide(stage, "Idle minutes", 1, 60, "", () => s.StageIdleMinutes, v => s.StageIdleMinutes = v);
+        Check(stage, "Stay open until I press Esc", "The mouse and other keys won't close the show.", () => s.StageStay, v => s.StageStay = v);
         Pick(stage, "Show on", [("primary", "Main monitor"), ("secondary", "Second monitor"), ("all", "All monitors")], () => s.StageMonitors, v => s.StageMonitors = v);
         Pick(stage, "Style", [("auto", "Pick for each song"), ("afterglow", "Afterglow"), ("chrome", "Chrome"), ("eclipse", "Eclipse")], () => s.StageStyle, v => s.StageStyle = v);
         Check(stage, "Calm mode", "Less movement, and no cuts to black", () => s.StageCalm, v => s.StageCalm = v);
@@ -43,7 +44,7 @@ sealed class SettingsWindow : Window
             b.Click += (_, _) => demo(name.ToLowerInvariant());
             previews.Children.Add(b);
         }
-        Row(stage, "Preview", "Plays a short made-up song. Press any key to close it.", previews, below: true);
+        Row(stage, "Preview", "Plays a short made-up song. Press Esc to close it.", previews, below: true);
 
         var wave = Page();
         Check(wave, "Show waves on the taskbar", null, () => s.WaveEnabled, v => s.WaveEnabled = v);

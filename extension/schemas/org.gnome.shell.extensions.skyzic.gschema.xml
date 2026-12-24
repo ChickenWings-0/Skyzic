@@ -12,6 +12,7 @@
     <key name="stage-monitors" type="s"><choices><choice value="primary"/><choice value="secondary"/><choice value="all"/></choices><default>'primary'</default><summary>Where Stage opens</summary></key>
     <key name="stage-style" type="s"><choices><choice value="auto"/><choice value="afterglow"/><choice value="chrome"/><choice value="eclipse"/></choices><default>'auto'</default><summary>Stage style</summary></key>
     <key name="stage-calm" type="b"><default>false</default><summary>Less motion and no flashes</summary></key>
+    <key name="stage-stay" type="b"><default>false</default><summary>Only Escape closes Stage</summary></key>
 
     <key name="wave-enabled" type="b"><default>true</default><summary>Show waves behind the top bar</summary></key>
     <key name="wave-pattern" type="s"><choices><choice value="smooth"/><choice value="liquid"/><choice value="ribbons"/><choice value="bars"/></choices><default>'smooth'</default><summary>Wave pattern</summary></key>

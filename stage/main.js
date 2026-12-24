@@ -73,6 +73,7 @@ class Stage {
         this.changedAt = -1e9;
         this.demo = null;
         this.calmChoice = null;
+        this.stay = false;
         this.latin = true;
         this.drift = 0;
         this.delay = 0;
@@ -261,6 +262,8 @@ async function start() {
                 stage.pinned = order.includes(s.style) ? s.style : null;
             if ('calm' in s)
                 stage.calmChoice = s.calm ? true : null;
+            if ('stay' in s)
+                stage.stay = s.stay;
             if ('latin' in s && s.latin !== stage.latin) {
                 stage.latin = s.latin;
                 if (stage.song)
@@ -332,6 +335,15 @@ async function start() {
         return;
     }
 
+    // Anything closes the show, unless it's set to stay. Then only Escape does.
+    const touched = () => {
+        if (!armed())
+            return;
+        if (stage.stay)
+            say('Press <b>Esc</b> to close');
+        else
+            leave();
+    };
     // A nudge of the mouse closes it, but not the tiny jitter of a desk being bumped.
     let moved = 0, lastX = null, lastY = null;
     const armed = () => performance.now() - stage.openedAt > 1200;
@@ -340,14 +352,14 @@ async function start() {
             if (lastX !== null && armed())
                 moved += Math.hypot(e.screenX - lastX, e.screenY - lastY);
             [lastX, lastY] = [e.screenX, e.screenY];
-            if (moved > 40)
+            if (moved > 40 && !stage.stay)
                 leave();
         });
         setInterval(() => {
             moved *= 0.5;
         }, 500);
     }
-    addEventListener('pointerdown', () => armed() && leave());
+    addEventListener('pointerdown', touched);
     addEventListener('keydown', e => {
         if (['Shift', 'Control', 'Alt', 'Meta', 'Super', 'CapsLock'].includes(e.key) || e.repeat && !['[', ']'].includes(e.key))
             return;
@@ -360,8 +372,10 @@ async function start() {
             tell({ type: 'nudge', by: e.key === ']' ? 0.05 : -0.05 });
         } else if (e.key.startsWith('Audio') || e.key.startsWith('Media') || e.key.startsWith('Brightness')) {
             // Volume and media keys shouldn't end the show.
-        } else if (armed()) {
+        } else if (e.key === 'Escape') {
             leave();
+        } else {
+            touched();
         }
     });
 

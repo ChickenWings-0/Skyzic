@@ -48,6 +48,7 @@ Players publish the song, its length and its position through MPRIS, the Linux m
 - **Video titles:** YouTube titles carry labels, film names and several singers. `core/names.js` tries a few cleaned-up readings of a title. If none matches confidently, no lyrics are shown.
 - **Hindi, Punjabi and Urdu:** `core/latin.js` rewrites each word (`core/latin-urdu.js` handles Urdu's letters) in English letters without going online. It works on a copy, so the original lyrics stay in the cache.
 - **Translations:** some LRCLIB lyrics have an English translation under every line. `core/translated.js` picks a version without one if it can, and otherwise leaves the translation out.
+- **Wrong timing:** `core/agree.js` compares the versions of a song and avoids one that most others contradict. Raise `RULES` in `core/lookup.js` when choosing gets better, so saved lyrics are looked up again.
 - **Storage:** a local cache on the user's computer only. A lookup that gets cut off is tried again; it isn't saved as "no lyrics".
 
 ## Sound

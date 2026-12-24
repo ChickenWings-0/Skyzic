@@ -17,6 +17,8 @@ sealed class App : System.Windows.Application
     readonly Settings settings = Settings.Load(SettingsPath);
     readonly Media media = new();
     readonly Sound sound = new();
+    const int EscapeKey = 6;
+    bool holdsEscape;
     readonly Store store = new(Path.Combine(Web.DataFolder, "library"));
     readonly List<StageWindow> stage = [];
     readonly DispatcherTimer tick = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -171,6 +173,8 @@ sealed class App : System.Windows.Application
             handled = true;
             if (w == 1)
                 ToggleStage();
+            else if (w == EscapeKey)
+                stage.ForEach(s => s.Run("skyzic.leave()"));
             else if (w == 3)
                 OpenDemo("eclipse");
             else if (w == 4)
@@ -362,7 +366,10 @@ sealed class App : System.Windows.Application
             {
                 stage.Remove(w);
                 if (stage.Count == 0)
+                {
+                    HoldEscape();
                     SendClock();
+                }
             };
             stage.Add(w);
         }
@@ -374,7 +381,7 @@ sealed class App : System.Windows.Application
         switch (m.GetProperty("type").GetString())
         {
             case "ready":
-                from.Run($"skyzic.settings({JsonSerializer.Serialize(new { style = settings.StageStyle, calm = settings.StageCalm, latin = settings.LatinLyrics })})");
+                from.Run($"skyzic.settings({JsonSerializer.Serialize(new { style = settings.StageStyle, calm = settings.StageCalm, stay = settings.StageStay, latin = settings.LatinLyrics })})");
                 // While lyrics are still being looked up, say nothing yet.
                 if (!demo && (song is null || found is not null))
                     from.Run(found is null ? "skyzic.nothing()" : $"skyzic.song({found})");
@@ -424,6 +431,18 @@ sealed class App : System.Windows.Application
         stage.ForEach(w => w.Run($"skyzic.say({JsonSerializer.Serialize(text)})"));
     }
 
+    // A show that started by itself may not have the keyboard. If only Escape may close it, listen for that key everywhere.
+    void HoldEscape()
+    {
+        var want = stage.Count > 0 && idleStarted && settings.StageStay && !stage.Any(w => w.IsActive);
+        if (want == holdsEscape)
+            return;
+        if (want)
+            holdsEscape = Native.RegisterHotKey(keys!.Handle, EscapeKey, 0x4000, 0x1B);
+        else
+            holdsEscape = !Native.UnregisterHotKey(keys!.Handle, EscapeKey);
+    }
+
     void OnTick()
     {
         SendClock();
@@ -431,7 +450,8 @@ sealed class App : System.Windows.Application
         if (stage.Count > 0)
         {
             // Windows may not hand the keyboard to a show nobody asked for, so any key closes it from here instead.
-            if (idleStarted && DateTime.UtcNow - openedAt > TimeSpan.FromSeconds(3) && Native.IdleTime() < TimeSpan.FromSeconds(1) && !stage.Any(w => w.IsActive))
+            HoldEscape();
+            if (idleStarted && !settings.StageStay && DateTime.UtcNow - openedAt > TimeSpan.FromSeconds(3) && Native.IdleTime() < TimeSpan.FromSeconds(1) && !stage.Any(w => w.IsActive))
                 ToggleStage();
             // A show that started by itself also ends by itself once the music does.
             if (playing)

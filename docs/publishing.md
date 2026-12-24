@@ -38,6 +38,6 @@ The Store version differs from the download in three ways:
 
 **Why it needs `runFullTrust`:** Skyzic is an existing Win32 (WPF) desktop app packaged as MSIX. It needs full trust to capture the sound of the music app with WASAPI loopback, so the visuals can follow the music; to register global shortcuts; to show a tray icon; and to place its wave strip along the screen edge with the AppBar API. It doesn't need an administrator, install drivers or services, or change system settings.
 
-**Notes for testers:** Play a song in any app with Windows media controls, such as Spotify or YouTube in a browser. Press Ctrl+Alt+L to start the show, and any key to close it. No account is needed. Without music, open Settings from the tray icon and use the Preview buttons.
+**Notes for testers:** Play a song in any app with Windows media controls, such as Spotify or YouTube in a browser. Press Ctrl+Alt+L to start the show, and Esc to close it. No account is needed. Without music, open Settings from the tray icon and use the Preview buttons.
 
 **Description:** Press a button while music is playing, and your screen becomes the song. Skyzic shows the lyrics fullscreen, timed to the voice and colored by the album cover, in four styles. Its waves move along the bottom of your screen with the music. It works with Spotify, YouTube, Apple Music and most players that show up in Windows' media controls. Skyzic doesn't play music itself. Lyrics are looked up online and aren't available for every song. Free and open source.

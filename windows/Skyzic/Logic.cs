@@ -20,6 +20,8 @@ public sealed class Settings
     public string StageMonitors { get; set; } = "primary";
     public string StageStyle { get; set; } = "auto";
     public bool StageCalm { get; set; }
+    /// <summary>Only Escape closes the show, not the mouse or other keys.</summary>
+    public bool StageStay { get; set; }
 
     public bool WaveEnabled { get; set; } = true;
     /// <summary>"behind" draws behind a see-through taskbar; "strip" is Skyzic's own strip; "auto" picks what works here.</summary>

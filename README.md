@@ -57,7 +57,9 @@ During the show:
 | `1` `2` `3` | Afterglow, Chrome, Eclipse |
 | `0` | Back to the style picked for the song |
 | `[` `]` | Lyrics earlier or later. Remembered for each speaker or headphone, and for each video |
-| Any other key, or the mouse | Close |
+| `Esc`, any other key, or the mouse | Close |
+
+Want it to stay open while you use the mouse or keyboard? Turn on **Stay open until I press Esc** in the settings.
 
 **Using Bluetooth headphones?** They play sound slightly late, so tap `]` a few times until the words land on the voice. You only do this once.
 

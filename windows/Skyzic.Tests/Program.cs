@@ -56,6 +56,7 @@ var path = Path.Combine(folder, "deep", "settings.json");
 new Settings { WavePattern = "liquid", StageIdleMinutes = 9 }.Save(path);
 var back = Settings.Load(path);
 Check("settings survive a restart", back.WavePattern == "liquid" && back.StageIdleMinutes == 9);
+Check("the show closes easily unless told to stay", !new Settings().StageStay && JsonSerializer.Deserialize<Settings>("{\"StageStay\":true}")!.StageStay);
 Check("Hindi and Punjabi are shown in English letters unless turned off", back.LatinLyrics && !JsonSerializer.Deserialize<Settings>("{\"LatinLyrics\":false}")!.LatinLyrics);
 File.WriteAllText(path, "{ broken");
 Check("broken settings fall back to defaults", Settings.Load(path).StageIdleMinutes == 5);

@@ -3,7 +3,7 @@
 // Files are kept by the host, reached with 'load' and 'save' messages.
 
 import { Analyzer } from '../core/analyzer.js';
-import { lookup } from '../core/lookup.js';
+import { lookup, RULES } from '../core/lookup.js';
 import { readLyrics } from '../core/lyrics.js';
 import { fold } from '../core/names.js';
 import { paletteFromPixels, paletteFromSeed, seedOf } from '../core/palette.js';
@@ -59,17 +59,17 @@ async function get(url, again = true) {
 export async function findLyrics(song, tell, online) {
     const key = `lyrics:${fold(song.artist)}|${fold(song.title)}|${Math.round((song.duration ?? 0) / 3)}`;
     const saved = await load(tell, key);
-    if (saved && (saved.found || Date.now() - saved.at < WEEK))
+    if (saved && (saved.found ? saved.rules === RULES : Date.now() - saved.at < WEEK))
         return readLyrics(saved.found);
     if (!online)
-        return [];
+        return readLyrics(saved?.found);
     try {
-        const found = await lookup(song, url => get(url));
-        tell({ type: 'save', key, value: { at: Date.now(), found } });
+        const found = await lookup(song, url => get(url)) ?? saved?.found ?? null;
+        tell({ type: 'save', key, value: { at: Date.now(), rules: found?.unsure ? 0 : RULES, found } });
         return readLyrics(found);
     } catch {
         // Offline is a normal state; the song is asked about again next time.
-        return [];
+        return readLyrics(saved?.found);
     }
 }
 
