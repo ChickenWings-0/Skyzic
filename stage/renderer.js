@@ -4,7 +4,8 @@
 //   comp  -> the room it lights
 //   grade -> entrance, exposure, grain, vignette
 
-import { createGL, program, target, freeTarget, pass } from './gl.js';
+import { createGL, program, target, freeTarget, pass, sparks } from './gl.js';
+import { HEARD } from '../core/build.js';
 import { buildLine, buildLineAsync } from './text.js';
 import { sample } from '../core/compose.js';
 
@@ -113,6 +114,8 @@ export class Renderer {
         let p = this.programs.get(style.name);
         if (!p) {
             p = { emit: program(this.gl, style.emit, `${style.name} emit`), comp: program(this.gl, style.comp, `${style.name} comp`) };
+            if (style.points)
+                p.points = program(this.gl, style.points.frag, `${style.name} points`, style.points.vert);
             this.programs.set(style.name, p);
         }
         return p;
@@ -121,7 +124,8 @@ export class Renderer {
     // image: anything drawable, or null for a soft wash of the palette.
     setArt(image, palette) {
         const { gl } = this;
-        const size = 640;
+        // Sharp enough for Pulse, where the record fills most of the screen's height.
+        const size = image ? Math.min(1024, Math.max(640, image.width, image.height)) : 640;
         const c = document.createElement('canvas');
         c.width = c.height = size;
         const ctx = c.getContext('2d', { willReadFrequently: true });
@@ -139,6 +143,11 @@ export class Renderer {
             ctx.fillRect(0, 0, size, size);
         }
         const pixels = ctx.getImageData(0, 0, size, size).data;
+        // A small copy is plenty for picking colors from.
+        const small = document.createElement('canvas');
+        small.width = small.height = 128;
+        const sctx = small.getContext('2d', { willReadFrequently: true });
+        sctx.drawImage(c, 0, 0, 128, 128);
         if (this.art)
             gl.deleteTexture(this.art.tex);
         const tex = gl.createTexture();
@@ -149,7 +158,22 @@ export class Renderer {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         this.art = { tex };
-        return pixels;
+        return sctx.getImageData(0, 0, 128, 128).data;
+    }
+
+    // The last two seconds of sound as a strip of pixels, so shapes can ripple with it.
+    sound(heard) {
+        const { gl } = this;
+        if (!this.strip) {
+            this.strip = { tex: gl.createTexture() };
+            gl.bindTexture(gl.TEXTURE_2D, this.strip.tex);
+            gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, HEARD, 1);
+            for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
+                gl.texParameteri(gl.TEXTURE_2D, k, v);
+        }
+        gl.bindTexture(gl.TEXTURE_2D, this.strip.tex);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, HEARD, 1, gl.RGBA, gl.FLOAT, heard);
+        return this.strip;
     }
 
     clearLines() {
@@ -215,7 +239,7 @@ export class Renderer {
         };
     }
 
-    render({ style, colors, show, t, levels = WHITE, title = null, opened = 99, drain = 0, fade = 1, calm = false, drift = 0 }) {
+    render({ style, colors, show, t, levels = WHITE, title = null, opened = 99, drain = 0, fade = 1, calm = false, drift = 0, motion = {} }) {
         const { gl, canvas } = this;
         const prog = this.compile(style);
         this.resize(canvas.width, canvas.height, this.quality);
@@ -226,7 +250,7 @@ export class Renderer {
         const words = new Float32Array(160);
         s.words.slice(0, 40).forEach((w, i) => words.set([w.at + drift, w.len, w.power, 0], i * 4));
         const common = {
-            ...s.uniforms, uDrain: drain, uFade: fade,
+            uSince: 9, ...s.uniforms, ...motion, uHeard: motion.uHeard ? this.sound(motion.uHeard) : this.blank, uDrain: drain, uFade: fade,
             uKey: colors.key, uAccent: colors.accent, uDeep: colors.deep, uArt: this.art,
             uN: box ? Math.min(40, s.words.length) : 0, uW: words,
             uLine: box ?? this.blank,
@@ -234,6 +258,11 @@ export class Renderer {
             uInk: box ? [box.ink / 2, box.size] : [0, 1],
         };
         pass(gl, prog.emit, T.emit, { ...common, uRes: [T.emit.w, T.emit.h] });
+        if (prog.points) {
+            // Slower graphics cards get fewer particles.
+            const side = Math.round(style.points.side * Math.max(0.45, this.quality));
+            sparks(gl, prog.points, T.emit, { ...common, uSide: side, uRes: [T.emit.w, T.emit.h] }, side * side);
+        }
 
         let src = T.emit;
         for (const d of T.d) {

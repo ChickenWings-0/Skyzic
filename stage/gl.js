@@ -17,9 +17,9 @@ export function createGL(canvas) {
     return gl;
 }
 
-export function program(gl, frag, name) {
+export function program(gl, frag, name, vert = VERT) {
     const p = gl.createProgram();
-    for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]]) {
+    for (const [type, src] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]]) {
         const s = gl.createShader(type);
         gl.shaderSource(s, src);
         gl.compileShader(s);
@@ -59,10 +59,8 @@ export function freeTarget(gl, t) {
     gl.deleteFramebuffer(t.fb);
 }
 
-// Draw one fullscreen pass. Uniform values: number, array (vec2-4 or vec4[]), or {tex}.
-export function pass(gl, prog, dst, uniforms, w = dst?.w, h = dst?.h) {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.fb : null);
-    gl.viewport(0, 0, w, h);
+// Values: number, array (vec2-4 or vec4[]), or {tex}.
+function apply(gl, prog, uniforms) {
     gl.useProgram(prog.p);
     let unit = 0;
     for (const [name, v] of Object.entries(uniforms)) {
@@ -70,7 +68,7 @@ export function pass(gl, prog, dst, uniforms, w = dst?.w, h = dst?.h) {
         if (!l)
             continue;
         if (typeof v === 'number') {
-            if (name === 'uN')
+            if (name === 'uN' || name === 'uSide')
                 gl.uniform1i(l, v);
             else
                 gl.uniform1f(l, v);
@@ -86,5 +84,23 @@ export function pass(gl, prog, dst, uniforms, w = dst?.w, h = dst?.h) {
             gl.uniform4fv(l, v);
         }
     }
+}
+
+// Draw one fullscreen pass.
+export function pass(gl, prog, dst, uniforms, w = dst?.w, h = dst?.h) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.fb : null);
+    gl.viewport(0, 0, w, h);
+    apply(gl, prog, uniforms);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+// Draw glowing points on top of what's there. Their light adds up.
+export function sparks(gl, prog, dst, uniforms, count) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb);
+    gl.viewport(0, 0, dst.w, dst.h);
+    apply(gl, prog, uniforms);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.drawArrays(gl.POINTS, 0, count);
+    gl.disable(gl.BLEND);
 }

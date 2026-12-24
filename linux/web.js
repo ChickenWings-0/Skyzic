@@ -5,7 +5,7 @@ import GLib from 'gi://GLib';
 import WebKit from 'gi://WebKit?version=6.0';
 
 const TYPES = {
-    html: 'text/html', js: 'text/javascript', woff2: 'font/woff2', css: 'text/css', png: 'image/png',
+    html: 'text/html', js: 'text/javascript', woff2: 'font/woff2', css: 'text/css', png: 'image/png', jpg: 'image/jpeg',
 };
 
 export const root = Gio.File.new_for_uri(import.meta.url).get_parent().get_parent();

@@ -7,6 +7,8 @@ import { Renderer } from './renderer.js';
 import { compose, pickStyle, titleCard } from '../core/compose.js';
 import { paletteFromPixels, paletteFromSeed, seedOf } from '../core/palette.js';
 import { demos, demoLevels } from '../core/demo.js';
+import { Build, SHAPES, HEARD, RATE } from '../core/build.js';
+import { linesToLatin } from '../core/latin.js';
 import { Ear } from './brain.js';
 import afterglow from './styles/afterglow.js';
 import chrome from './styles/chrome.js';
@@ -70,6 +72,7 @@ class Stage {
         this.changedAt = -1e9;
         this.demo = null;
         this.calmChoice = null;
+        this.latin = true;
         this.drift = 0;
     }
 
@@ -127,10 +130,12 @@ class Stage {
         this.styleName = song.lines?.length ? this.pinned ?? auto : 'pulse';
         this.style = styles[this.styleName];
         this.colors = this.palette ? this.style.tint(this.palette) : this.style.colors;
-        this.show = compose(song, song.lines, this.styleName, song.profile);
+        this.show = compose(song, this.latin ? linesToLatin(song.lines) : song.lines, this.styleName, song.profile);
         this.renderer.clearLines();
         this.renderer.compile(this.style);
         this.wantTitle = withTitle;
+        if (withTitle || !this.build)
+            this.build = new Build(this.show.seed);
     }
 
     setStyle(name) {
@@ -172,9 +177,11 @@ class Stage {
         }
         renderer.prefetch(this.style, this.show, this.title, t);
         const swap = (now - this.changedAt) / 1000;
+        const motion = this.styleName === 'pulse' ? this.build.step(this.levelsNow, (now - (this.drawnAt ?? now)) / 1000, { calm: this.calm, playing: this.time.playing, title: !!this.title && t >= this.title.from - 2 && t < this.title.to }) : {};
+        this.drawnAt = now;
         renderer.render({
             style: this.style, colors: this.colors, show: this.show, t, title: this.title,
-            levels: this.levelsNow, calm: this.calm, drift: this.drift, opened: (now - this.openedAt) / 1000,
+            levels: this.levelsNow, motion, calm: this.calm, drift: this.drift, opened: (now - this.openedAt) / 1000,
             drain: this.leaving ? Math.min(1, (now - this.leaving) / 700) : 0,
             fade: swap < 0.65 ? 1 - swap / 0.65 : Math.min(1, (swap - 0.65) / 0.6),
         });
@@ -208,7 +215,7 @@ async function start() {
         stage.time = { at: performance.now(), position: 0, playing: true, offset: 0 };
         stage.shown = 0;
         stage.openedAt = performance.now();
-        return stage.setSong({ ...demo, id: `demo-${name}`, plain: true, style: name, demo });
+        return stage.setSong({ ...demo, id: `demo-${name}`, plain: !demo.art, style: name, demo });
     };
     const ear = new Ear();
     window.skyzic = {
@@ -226,13 +233,18 @@ async function start() {
                 stage.pinned = order.includes(s.style) ? s.style : null;
             if ('calm' in s)
                 stage.calmChoice = s.calm ? true : null;
+            if ('latin' in s && s.latin !== stage.latin) {
+                stage.latin = s.latin;
+                if (stage.song)
+                    stage.restage(false);
+            }
         },
         leave, say,
         // For tools/shoot.js: exact frames, and honest timing of the graphics card.
-        async frame(name, t, { art = null, opened = 99, song = null, drain = 0 } = {}) {
+        async frame(name, t, { art = null, opened = 99, song = null, drain = 0, from = 0, to = 0, morph = 1, open = 0, since = 9, lift = 0, around = 0, dawn = 1 } = {}) {
             const demo = song ?? demos[name];
             stage.time.playing = false;
-            const image = await loadImage(art);
+            const image = await loadImage(art ?? demo.art);
             const pixels = image ? renderer.setArt(image, null) : null;
             const style = styles[name];
             const palette = pixels ? paletteFromPixels(pixels, 4) : null;
@@ -242,9 +254,18 @@ async function start() {
             const show = compose(demo, demo.lines, name);
             const title = titleCard(show, 1.3);
             const line = title && t >= title.from && t < title.to ? title : show.lines.find(l => t >= l.from && t < l.to);
+            // Pulse held in one exact position, with the sound it would just have heard.
+            const pose = () => {
+                const heard = new Float32Array(HEARD * 4), cam = SHAPES[to].cam.map((v, i) => SHAPES[from].cam[i] + (v - SHAPES[from].cam[i]) * morph);
+                for (let i = 0; i < HEARD; i++) {
+                    const l = demoLevels(demos[name], Math.max(0, t - i / RATE));
+                    heard.set([l.bass, l.mid, l.high, l.level], i * 4);
+                }
+                return { uDawn: dawn, uOpen: open, uSince: since, uFrom: from, uTo: to, uMorph: morph, uTravel: t * 0.8, uLift: lift, uKick: 0, uCam: [cam[0] + around, ...cam.slice(1)], uHeard: heard, uPunch: since < 4 ? Math.exp(-since * 3.2) : 0 };
+            };
             renderer.clearLines();
             renderer.layoutNow(style, line);
-            renderer.render({ style, colors, show, t, title, opened, drain, levels: demoLevels(demos[name], t) });
+            renderer.render({ style, colors, show, t, title, opened, drain, levels: demoLevels(demos[name], t), motion: name === 'pulse' ? pose() : {} });
             return canvas.toDataURL('image/png');
         },
         async bench(name, frames = 80) {
@@ -252,10 +273,11 @@ async function start() {
             renderer.setArt(null, style.colors);
             for (const l of show.lines)
                 renderer.layoutNow(style, l);
-            const cost = [];
+            const cost = [], build = new Build(1);
             for (let i = 0; i < frames; i++) {
                 const a = performance.now(), t = demo.duration * i / frames;
-                renderer.render({ style, colors: style.colors, show, t, levels: demoLevels(demo, t) });
+                const motion = name === 'pulse' ? build.step(demoLevels(demo, t), 0.1) : {};
+                renderer.render({ style, colors: style.colors, show, t, levels: demoLevels(demo, t), motion });
                 renderer.finish();
                 cost.push(performance.now() - a);
             }
@@ -266,7 +288,7 @@ async function start() {
         state: () => ({
             song: stage.song?.title ?? null, style: stage.styleName ?? null, position: +stage.shown.toFixed(3),
             lines: stage.show?.lines.length ?? 0, drops: stage.show?.drops.length ?? 0, levels: stage.levelsNow,
-            title: stage.title?.text ?? null, quality: renderer.quality, playing: stage.time.playing,
+            title: stage.title?.text ?? null, open: +(stage.build?.open ?? 0).toFixed(2), shape: SHAPES[stage.build?.to ?? 0].name, bursts: stage.build?.drops ?? 0, quality: renderer.quality, playing: stage.time.playing,
             line: stage.show?.lines.find(l => stage.shown >= l.from && stage.shown < l.to)?.text ?? null,
             ready: [...renderer.lines.values()].filter(e => e.box).length, gaps: summary(),
         }),
@@ -275,7 +297,7 @@ async function start() {
     const gaps = [];
     const summary = () => {
         const g = [...gaps].sort((a, b) => a - b);
-        return g.length ? { frames: g.length, median: +g[g.length >> 1].toFixed(2), p99: +g[Math.floor(g.length * 0.99)].toFixed(2), worst: +g.at(-1).toFixed(2) } : null;
+        return g.length ? { frames: g.length, mean: +(g.reduce((a, b) => a + b, 0) / g.length).toFixed(2), median: +g[g.length >> 1].toFixed(2), p99: +g[Math.floor(g.length * 0.99)].toFixed(2), worst: +g.at(-1).toFixed(2) } : null;
     };
     if (params.has('manual')) {
         tell({ type: 'ready' });
