@@ -2,6 +2,8 @@
 
 Press a button while music is playing, and your screen becomes the song.
 
+**[Website and downloads](https://chickenwings-0.github.io/Skyzic/)**
+
 | | |
 |---|---|
 | ![Afterglow](docs/images/afterglow.jpg) | ![Chrome](docs/images/chrome.jpg) |
@@ -17,6 +19,16 @@ It can also show the current lyric line beside the clock, lighting up word by wo
 ![A lyric line in the top bar](docs/images/bar-lyrics.png)
 
 Works with Spotify, YouTube, Apple Music on the web, and any other player that shows up in your system's media controls.
+
+## Install on Windows
+
+You need Windows 11, 64-bit. Windows 10 should work, but it hasn't been tested.
+
+1. Download **SkyzicSetup** from the [newest release](https://github.com/ChickenWings-0/Skyzic/releases/latest), and open it.
+2. If Windows says "Windows protected your PC", choose **More info**, then **Run anyway**. It shows this for new apps that aren't signed yet. Leave Windows Security turned on.
+3. Play some music and press `Ctrl+Alt+L`.
+
+There's also a portable zip that doesn't need installing.
 
 ## Install on Fedora
 
@@ -63,7 +75,7 @@ To find lyrics, Skyzic sends the song's title, artist, album and length to [lrcl
 
 ## Windows
 
-The Windows app works, but it's new and there's no download yet. To build it yourself, see [docs/windows.md](docs/windows.md).
+The Windows app is new, so [tell us](https://github.com/ChickenWings-0/Skyzic/issues) if something looks wrong. To build it yourself, see [docs/windows.md](docs/windows.md).
 
 | Press | What happens |
 |---|---|
@@ -71,7 +83,7 @@ The Windows app works, but it's new and there's no download yet. To build it you
 | `Ctrl+Alt+K` | Turn the waves on or off |
 | Right-click the tray icon | Menu, tempo correction, settings and updates |
 
-The waves sit behind the taskbar where Windows lets it turn see-through, and in their own strip where it doesn't. Because the app isn't signed, Windows may show a "Windows protected your PC" warning the first time.
+The waves sit behind the taskbar where Windows lets it turn see-through, and in their own strip where it doesn't.
 
 ## More
 
