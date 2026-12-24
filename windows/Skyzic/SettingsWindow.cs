@@ -190,11 +190,14 @@ sealed class SettingsWindow : Window
     void Check(StackPanel page, string title, string? note, Func<bool> get, Action<bool> set)
     {
         var box = new CheckBox { IsChecked = get(), MinWidth = 0 };
-        box.Click += (_, _) =>
+        // Not Click: screen readers and voice control switch it without one.
+        void Switched(object sender, RoutedEventArgs e)
         {
             set(box.IsChecked == true);
             apply();
-        };
+        }
+        box.Checked += Switched;
+        box.Unchecked += Switched;
         Row(page, title, note, box);
     }
 
