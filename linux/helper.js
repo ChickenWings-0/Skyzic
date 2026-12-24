@@ -96,7 +96,7 @@ function describe(line, position, same) {
     return { text: line.text, same, words };
 }
 
-// Hindi and Punjabi in English letters, if wanted. The timing of each word stays as it was.
+// Hindi, Punjabi and Urdu in English letters, if wanted. The timing of each word stays as it was.
 function write() {
     state.shown = state.latin ? linesToLatin(state.lines) : state.lines;
 }

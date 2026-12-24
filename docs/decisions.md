@@ -8,7 +8,7 @@
 | Two modes only: Stage and Wave Bar | The desktop lyrics block and live wallpaper were dropped |
 | All four styles ship, and each song gets one automatically | Different songs suit different looks. Any style can be pinned |
 | Velvet was replaced by Eclipse, and Pulse was rebuilt | Owner's choice: bolder looks, more motion, and no cloth |
-| Hindi and Punjabi are shown in English letters by default | Owner's choice. Our own code does it, so nothing is sent anywhere and Windows gets it too |
+| Hindi, Punjabi and Urdu are shown in English letters by default | Owner's choice. Our own code does it, so nothing is sent anywhere and Windows gets it too |
 | Sound analysis is our own code | One tested version for both systems, with no extra packages |
 | Stage visuals use web technology | The same visuals can run on Fedora and Windows |
 | Heavy work runs outside the GNOME extension | A crash can't freeze the desktop |

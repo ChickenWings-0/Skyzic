@@ -83,7 +83,7 @@ export default class SkyzicPreferences extends ExtensionPreferences {
         toggle(look, 'stage-calm', _('Calm mode'), _('Less movement, and no cuts to black'));
 
         const words = group(stage, _('Lyrics'), _('For the show and the top bar'));
-        toggle(words, 'lyrics-latin', _('Show Hindi and Punjabi in English letters'), _('Converted automatically, so some spellings may be a little off.'));
+        toggle(words, 'lyrics-latin', _('Show Hindi, Punjabi and Urdu in English letters'), _('Converted automatically, so some spellings may be a little off.'));
 
         const preview = group(stage, _('Preview'), _('Plays a short made-up song. Press any key to close it.'));
         const buttons = new Gtk.Box({ spacing: 12, homogeneous: true });

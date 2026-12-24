@@ -1,10 +1,11 @@
-// Writes Hindi (Devanagari) and Punjabi (Gurmukhi) in English letters, the way people type them.
+// Writes Hindi (Devanagari), Punjabi (Gurmukhi) and Urdu in English letters, the way people type them.
 // Not a translation: the same words, spelled so they can be read and sung along to.
 //
 // A word is first looked up among everyday spellings, then among English words written in
-// Indian letters, and otherwise spelled out by rule. Everything else, Urdu included, is left alone.
+// Indian letters, and otherwise spelled out by rule. Everything else, Arabic and Persian included, is left alone.
 
-import { HINDI, PUNJABI, ENGLISH, BEFORE_ENGLISH } from './latin-words.js';
+import { HINDI, PUNJABI, URDU, ENGLISH, BEFORE_ENGLISH } from './latin-words.js';
+import { hasUrdu, isUrdu, toUrdu, urduKey, urduToHindi } from './latin-urdu.js';
 
 const INDIC = /[\u0900-\u097f\u0a00-\u0a7f][\u0900-\u097f\u0a00-\u0a7f\u200c\u200d]*/gu;
 const GURMUKHI = /[\u0a00-\u0a7f]/u;
@@ -224,6 +225,45 @@ function lookUp(word, punjabiScript) {
     return (punjabiScript ? punjabi(w) : hindi(w)) ?? english.get(bare(w)) ?? (punjabiScript ? englishOpen.get(open(w)) : undefined);
 }
 
+// Urdu words by how they sound. Its own list comes first, then every Hindi and Punjabi word it shares.
+const urduExact = new Map(), urduNear = new Map();
+for (const [w, spelling] of [...URDU, ...HINDI.map(([w, s]) => [toUrdu(w), s]), ...PUNJABI.map(([w, s]) => [toUrdu(toDevanagari(w)), s])]) {
+    const exact = w.normalize('NFC'), near = urduKey(w);
+    if (!urduExact.has(exact))
+        urduExact.set(exact, spelling);
+    if (near && !urduNear.has(near))
+        urduNear.set(near, spelling);
+}
+
+function convertUrdu(word) {
+    if (cache.has(word))
+        return cache.get(word);
+    // A mark under the last letter joins two words: غمِ دل is gham-e dil.
+    const joined = word.match(/^(.{2,})(?:\u0650|(?<=[\u06c1\u06c2\u06d5])\u0654)$/u)?.[1] ?? (/^.{2,}\u06c2$/u.test(word) ? word.replace(/\u06c2$/u, '\u06c1') : null);
+    const out = joined ? `${convertUrdu(joined)}-e`
+        : urduExact.get(word.normalize('NFC')) ?? urduNear.get(urduKey(word)) ?? byRule(urduToHindi(word), false);
+    if (cache.size > 4000)
+        cache.clear();
+    cache.set(word, out);
+    return out;
+}
+const URDU_WORD = /[\u0620-\u065f\u0670-\u06d3\u06d5\u0768\u200c\u200d]+/gu;
+const URDU_MARKS = { '\u060c': ',', '\u061b': ';', '\u061f': '?', '\u06d4': '.' };
+const urduMarks = text => text.replace(/[\u060c\u061b\u061f\u06d4]/gu, m => URDU_MARKS[m])
+    .replace(/[\u0660-\u0669\u06f0-\u06f9]/gu, d => String(d.codePointAt(0) & 0xf)).replace(/[\u200e\u200f\u0640]/gu, '');
+
+// میں is both "main" (I) and "mein" (in), and تو is both "tu" (you) and "toh" (then).
+const YOU_BEFORE = new Set(['ہی', 'ہے', 'نے', 'میرا', 'میری', 'میرے', 'مجھے']);
+const I_BEFORE = new Set(['نے', 'تے', 'ہوں', 'تو', 'بھی', 'ہی', 'نہیں']), I_AFTER = new Set(['اور', 'کہ', 'جو', 'کیوں', 'اب', 'جب', 'تب', 'پھر', 'اگر']);
+function urduWord(words, i) {
+    const word = words[i].match(URDU_WORD)?.[0], starts = i === 0 || /[،,.!?۔؟]$/u.test(words[i - 1]);
+    if (word === 'تو')
+        return words[i].replace(URDU_WORD, starts || YOU_BEFORE.has(words[i + 1]) ? 'tu' : 'toh');
+    if (word === 'میں')
+        return words[i].replace(URDU_WORD, starts || I_BEFORE.has(words[i + 1]) || I_AFTER.has(words[i - 1]) ? 'main' : 'mein');
+    return words[i].replace(URDU_WORD, convertUrdu);
+}
+
 const cache = new Map();
 function convert(word) {
     if (cache.has(word))
@@ -244,8 +284,8 @@ const englishWords = new Set([...ENGLISH.map(([, s]) => s.toLowerCase()), 'one',
 
 // Converts a list of words, which may lean on the ones beside them: आई लव यू is "I love you",
 // but आई on its own is "aayi".
-export function wordsToLatin(words) {
-    const out = words.map(w => needsLatin(w) || /[\u0964-\u096f\u0a66-\u0a6f]/u.test(w) ? w.replace(INDIC, convert) : w);
+export function wordsToLatin(words, urdu = isUrdu(words.join(' '))) {
+    const out = words.map((w, i) => urdu && hasUrdu(w) ? urduMarks(urduWord(words, i)) : urdu ? urduMarks(w) : needsLatin(w) || /[\u0964-\u096f\u0a66-\u0a6f]/u.test(w) ? w.replace(INDIC, convert) : w);
     for (let i = words.length - 2; i >= 0; i--) {
         const rule = BEFORE_ENGLISH[words[i].match(/[\u0900-\u097f]+/u)?.[0]] ?? BEFORE_ENGLISH[toDevanagari(words[i].match(/[\u0a00-\u0a7f]+/u)?.[0] ?? '')];
         const next = out[i + 1].replace(/[^\p{L}']/gu, '');
@@ -256,9 +296,9 @@ export function wordsToLatin(words) {
     return out;
 }
 
-export function toLatin(text) {
+export function toLatin(text, urdu = isUrdu(text ?? '')) {
     const parts = (text ?? '').split(/(\s+)/u), at = parts.map((_, i) => i).filter(i => i % 2 === 0);
-    wordsToLatin(at.map(i => parts[i])).forEach((w, n) => {
+    wordsToLatin(at.map(i => parts[i]), urdu).forEach((w, n) => {
         parts[at[n]] = w;
     });
     return parts.join('');
@@ -268,11 +308,13 @@ const capital = s => s.replace(/^(\P{L}*)(\p{L})/u, (_, a, b) => a + b.toUpperCa
 
 // Lyric lines keep their timing: each word is converted in place.
 export function linesToLatin(lines) {
+    // Told apart by the whole song, because a short line may have none of Urdu's own letters.
+    const urdu = isUrdu((lines ?? []).map(l => l.text).join(' ')), needs = text => needsLatin(text) || urdu && hasUrdu(text);
     return (lines ?? []).map(line => {
-        if (!needsLatin(line.text) && !line.words?.some(w => needsLatin(w.text)))
+        if (!needs(line.text) && !line.words?.some(w => needs(w.text)))
             return line;
-        const latin = wordsToLatin(line.words.map(w => w.text));
-        if (needsLatin(line.words[0]?.text))
+        const latin = wordsToLatin(line.words.map(w => w.text), urdu);
+        if (needs(line.words[0]?.text))
             latin[0] = capital(latin[0]);
         // Rebuild the line around its words, keeping the spaces and marks between them.
         let text = '', from = 0;
@@ -282,10 +324,10 @@ export function linesToLatin(lines) {
                 text += `${text ? ' ' : ''}${latin[i]}`;
                 return;
             }
-            text += toLatin(line.text.slice(from, at)) + latin[i];
+            text += toLatin(line.text.slice(from, at), urdu) + latin[i];
             from = at + w.text.length;
         });
-        text += toLatin(line.text.slice(from));
+        text += toLatin(line.text.slice(from), urdu);
         return { ...line, text, words: line.words.map((w, i) => ({ ...w, text: latin[i] })) };
     });
 }

@@ -57,7 +57,7 @@ To find lyrics, Skyzic sends the song's title, artist, album and length to [lrcl
 
 - Stage is not a lock screen, and it never changes your lock settings.
 - Songs without synced lyrics get Pulse: the album cover becomes a record made of light, which bursts into new shapes when the music drops.
-- Hindi and Punjabi lyrics are shown in English letters, like "kyun nahi kehte ho". This happens on your computer, so some spellings may be a little off. You can turn it off in the settings.
+- Hindi, Punjabi and Urdu lyrics are shown in English letters, like "kyun nahi kehte ho". This happens on your computer, so some spellings may be a little off. You can turn it off in the settings.
 - There's a calm mode with less motion and no flashes. It also follows your system's reduced motion setting.
 - Lyrics belong to their owners. Skyzic doesn't include any; it looks them up and keeps them on your computer only.
 

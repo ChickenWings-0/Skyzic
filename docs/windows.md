@@ -34,7 +34,7 @@ For each release, raise `Version` in `Skyzic.csproj` and tag the release with th
 | `StorePackage.cs`, `store/` | The Microsoft Store version, and what it does differently |
 | `installer/`, `build.ps1` | The installer, the portable zip and the Store package |
 
-Lyrics, English letters for Hindi and Punjabi, colors, choreography, sound analysis and all visuals are the same files Fedora uses.
+Lyrics, English letters for Hindi, Punjabi and Urdu, colors, choreography, sound analysis and all visuals are the same files Fedora uses.
 
 Chats and calls (WhatsApp, Google Meet, Discord, Teams, Zoom, Telegram, Messenger, Slack, Skype) are ignored, both as apps and as browser tabs. Tabs are recognised by name, in `Logic.IsChat`.
 
@@ -72,7 +72,7 @@ With a stand-in player on one 2560x1440, 144 Hz screen and an RTX 4070 laptop:
 - [ ] Lyrics are in time by ear with Spotify, YouTube and the Apple Music app
 - [ ] Apple Music: are artist and album split correctly, and does it report its position?
 - [ ] Keys `1`, `2`, `3`, `0`, `[` and `]` during the show
-- [ ] Hindi and Punjabi lyrics show in English letters, and the setting turns that off
+- [ ] Hindi, Punjabi and Urdu lyrics show in English letters, and the setting turns that off
 - [ ] Without TranslucentTB: does the taskbar turn see-through, and is it normal again after quitting or a crash?
 - [ ] With TranslucentTB: the taskbar slides in over the waves cleanly, and they hide during fullscreen films and games
 - [ ] Clicks reach the taskbar through the waves

@@ -27,7 +27,7 @@ The extension starts the helper and Stage as separate programs. Stage does its o
 
 | Folder | Contents |
 |---|---|
-| `core/` | Shared logic with nothing system-specific: names, matching, lyrics, Hindi and Punjabi letters, choreography, colors, sound analysis, song learning, wave shader |
+| `core/` | Shared logic with nothing system-specific: names, matching, lyrics, Hindi, Punjabi and Urdu letters, choreography, colors, sound analysis, song learning, wave shader |
 | `stage/` | Shared pages: Stage (`index.html`) and Wave Bar (`bar.html`), styles and fonts |
 | `linux/` | Player tracking, sound capture, lyrics cache, the Stage window and the helper |
 | `extension/` | GNOME extension and its settings |
@@ -46,7 +46,8 @@ Players publish the song, its length and its position through MPRIS, the Linux m
 - **Word timing:** when `hasWordSync` is true, `lyricsfile` gives start and end times per word in milliseconds.
 - **Matching:** clean the title, then compare artist, title and length. Below a confidence threshold, show nothing.
 - **Video titles:** YouTube titles carry labels, film names and several singers. `core/names.js` tries a few cleaned-up readings of a title. If none matches confidently, no lyrics are shown.
-- **Hindi and Punjabi:** `core/latin.js` rewrites each word in English letters without going online. It works on a copy, so the original lyrics stay in the cache.
+- **Hindi, Punjabi and Urdu:** `core/latin.js` rewrites each word (`core/latin-urdu.js` handles Urdu's letters) in English letters without going online. It works on a copy, so the original lyrics stay in the cache.
+- **Translations:** some LRCLIB lyrics have an English translation under every line. `core/translated.js` picks a version without one if it can, and otherwise leaves the translation out.
 - **Storage:** a local cache on the user's computer only. A lookup that gets cut off is tried again; it isn't saved as "no lyrics".
 
 ## Sound
@@ -114,6 +115,7 @@ On Fedora 45 with GNOME 51.2 on Wayland:
 | Cost of drawing a Stage frame at 2560x1440 | 1 to 3 ms on a fast graphics card |
 | All four styles on a real 240 Hz screen at 2560x1440 | About 240 frames a second; the slowest frame took 5 to 10 ms |
 | Hindi and Punjabi in English letters | All 209 words in a private check list came out as expected |
+| Urdu in English letters | Read through on 10 real songs. No Urdu letters were left over |
 | The clock stays put while lyric lines change | Yes |
 | Wave Bar processor use | About 5% of one core, GNOME and helper together |
 | The bar, clock and menus work as before | Yes |

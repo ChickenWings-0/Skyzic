@@ -2,6 +2,8 @@
 //   [{ start, end, text, words: [{ text, start, end }], exact }]   times in seconds
 // exact is true when word times came from the source rather than being estimated.
 
+import { withoutTranslation } from './translated.js';
+
 const STAMP = /\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g;
 const WORD = /<(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)>/g;
 const CJK = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/u;
@@ -142,6 +144,7 @@ export function estimateWords(line) {
 
 function finish(lines) {
     lines.sort((a, b) => a.start - b.start);
+    lines = withoutTranslation(lines);
     lines.forEach((l, i) => {
         const next = lines[i + 1]?.start ?? l.start + 6;
         const natural = l.words?.at(-1)?.end ?? l.end;

@@ -6,7 +6,7 @@
 
 - [x] **Stage:** Afterglow, Chrome, Eclipse and Pulse, with real songs, album colors and every key moment in [stage.md](stage.md)
 - [x] **Wave Bar:** four patterns and every setting in [wave-bar.md](wave-bar.md)
-- [x] **Lyrics:** lookup, matching, local cache, timing nudges, and Hindi and Punjabi in English letters
+- [x] **Lyrics:** lookup, matching, local cache, timing nudges, and Hindi, Punjabi and Urdu in English letters
 - [x] **Lyric line in the top bar,** word by word
 - [x] **Button, shortcuts and idle start,** on one or more monitors
 - [x] **Settings window** and one-command install

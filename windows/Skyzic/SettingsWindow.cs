@@ -68,7 +68,7 @@ sealed class SettingsWindow : Window
 
         var general = Page();
         Check(general, "Start with Windows", null, () => s.StartWithWindows, v => s.StartWithWindows = v);
-        Check(general, "Show Hindi and Punjabi in English letters", "Converted automatically, so some spellings may be a little off.",
+        Check(general, "Show Hindi, Punjabi and Urdu in English letters", "Converted automatically, so some spellings may be a little off.",
             () => s.LatinLyrics, v => s.LatinLyrics = v);
         Check(general, "Look up lyrics online", "Sends the song's title, artist, album and length to lrclib.net. Nothing else is sent, and sound never leaves this computer.",
             () => s.OnlineLyrics, v => s.OnlineLyrics = v);

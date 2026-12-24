@@ -32,7 +32,7 @@ Picked for each song, or pinned by the user. Fast lyrics lean towards Chrome and
 - **The drop:** they burst, fold like smoke, and settle into mountains, a ringed planet, a galaxy or a tunnel. The next drop brings the record back.
 - Every move lands on a beat. If a song never drops, it still changes shape every 10 to 16 seconds.
 
-## Hindi and Punjabi in English letters
+## Hindi, Punjabi and Urdu in English letters
 
 On by default, in the show and in the top bar.
 
@@ -40,12 +40,14 @@ On by default, in the show and in the top bar.
 |---|---|
 | क्यों नहीं कहते हो | kyun nahi kehte ho |
 | पार्टी में डांस करेंगे सारी रात बेबी | party mein dance karenge saari raat baby |
+| یہ رات پرانی ہے | yeh raat purani hai |
 | ਤੈਨੂੰ ਵੇਖ ਕੇ ਚੰਨ ਵੀ ਸ਼ਰਮਾ ਜਾਂਦਾ | tenu vekh ke chann vi sharma jaanda |
 
-- This changes the letters, not the language. Nothing is translated.
+- This changes the letters, not the language. Nothing is translated, and translations that came with the lyrics are left out.
 - Spellings follow what people type. Common words come from a list in `core/latin-words.js`; the rest follow letter rules, so some may be a little off.
 - Each word is converted on its own, so the timing stays exact.
-- Urdu script and song titles stay as they are.
+- Urdu doesn't write most short vowels, so its less common words are more likely to be a little off.
+- Song titles stay as they are, and so do Arabic and Persian lyrics.
 - Marathi and Nepali use the same letters as Hindi, so they're converted too, with Hindi spellings.
 
 ## Design rules

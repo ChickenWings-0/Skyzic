@@ -492,9 +492,52 @@ test('English words in Indian letters come out as English', () => {
 });
 
 test('other languages, marks and numbers are left as they are', () => {
-    for (const same of ['یہ رات پرانی ہے', 'Hello street, 1 more time!', '夜のバス', 'ضوء الشارع', 'été à Paris', ''])
+    for (const same of ['شب سرد و خیابان خالی', 'Hello street, 1 more time!', '夜のバス', 'ضوء الشارع', 'été à Paris', ''])
         assert.equal(toLatin(same), same);
     spelled([['"नहीं, नहीं!" (रात)', '"nahi, nahi!" (raat)'], ['Hello सड़क', 'Hello sadak'], ['१०० रातें।', '100 raatein.']]);
+});
+
+test('Urdu is spelled the way people type it, not translated', () => {
+    spelled([
+        ['یہ رات پرانی ہے', 'yeh raat purani hai'], ['سڑک کی روشنی میں تم نہیں ہو', 'sadak ki roshni mein tum nahi ho'],
+        ['میں نے کہا، تو ہی ہے', 'main ne kaha, tu hi hai'], ['تم آؤ تو کیا ہو؟', 'tum aao toh kya ho?'],
+        ['شامِ غم میں', 'shaam-e gham mein'], ['ہے ۱۰۰ راتیں۔', 'hai 100 raatein.'],
+    ]);
+    // A short line with none of Urdu's own letters still belongs to an Urdu song.
+    const lines = linesToLatin(parseLrc('[00:01.00]یہ سڑک نہیں ہے\n[00:05.00]رات کا سفر\n[00:09.00]stay here'));
+    assert.deepEqual(lines.map(l => l.text), ['Yeh sadak nahi hai', 'Raat ka safar', 'stay here']);
+    assert.equal(lines[1].words.map(w => w.text).join(' '), 'Raat ka safar');
+});
+
+const sungAndTranslated = [['Sadak ki peeli roshni', 'The yellow light of the street'], ['Raat abhi baaki hai', 'There is still some of the night'], ['Tum kahan ho', 'Where are you now'],
+    ['Khidki khuli hai', 'The window is open for you'], ['Subah door hai', 'And the morning is far']];
+
+test('a translation under every line is left out', () => {
+    for (const flip of [false, true]) {
+        const text = sungAndTranslated.map(([a, b], i) => (flip ? [b, a] : [a, b]).map(t => `[00:${10 + i * 4}.00]${t}`).join('\n')).join('\n');
+        const lines = parseLrc(text);
+        assert.deepEqual(lines.map(l => l.text), sungAndTranslated.map(([a]) => a));
+        assert.equal(lines[0].end, 14);
+    }
+    const file = `lines:\n${sungAndTranslated.map(([a, b], i) => `- text: ${a}\n  start_ms: ${10000 + i * 4000}\n  end_ms: ${10000 + i * 4000}\n- text: ${b}\n  start_ms: ${10000 + i * 4000}\n  end_ms: ${14000 + i * 4000}`).join('\n')}`;
+    const lines = parseLyricsFile(file);
+    assert.deepEqual([lines.length, lines[0].text, lines[0].end], [5, 'Sadak ki peeli roshni', 14]);
+});
+
+test('two voices at once are not mistaken for a translation', () => {
+    const duet = Array.from({ length: 6 }, (_, i) => `[00:${10 + i * 4}.00]I will wait for you\n[00:${10 + i * 4}.00]and you will be there`).join('\n');
+    assert.equal(parseLrc(duet).length, 12);
+    assert.equal(parseLrc('[00:01.00]Raat hai\n[00:01.00]It is the night\n[00:05.00]Sadak\n[00:09.00]Roshni').length, 4);
+});
+
+test('versions without a translation are preferred', () => {
+    const song = { title: 'Peeli Roshni', artist: 'Made Up', duration: 200, browser: false }, base = { trackName: song.title, artistName: song.artist, duration: 200 };
+    const lrc = (n, both) => Array.from({ length: 3 }, () => sungAndTranslated).flat().map(([a, b], i) => `[00:${10 + i}.00]${n ? b : a}${both ? `\n[00:${10 + i}.00]${b}` : ''}`).join('\n');
+    const plain = { ...base, id: 1, duration: 197, syncedLyrics: lrc(0) }, mixed = { ...base, id: 2, syncedLyrics: lrc(0, true) }, translated = { ...base, id: 3, syncedLyrics: lrc(1) };
+    assert.equal(pick(song, guesses(song), [mixed, plain]).found, plain);
+    assert.equal(pick(song, guesses(song), [translated, plain, plain]).found, plain);
+    assert.equal(pick(song, guesses(song), [mixed]).found, mixed, 'better than nothing');
+    assert.equal(pick(song, guesses(song), [translated]).found, translated, 'an English song stays');
 });
 
 test('converting keeps every word on time', () => {
