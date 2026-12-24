@@ -22,7 +22,6 @@
 
 ## Not checked yet
 
-- Afterglow and Chrome on a real high-refresh monitor. Eclipse and Pulse reach 240 frames a second there.
 - The moving lyric line and the waves on a real high-refresh monitor.
 - YouTube videos whose title doesn't name the singer. They often get no lyrics, because Skyzic won't guess.
 - Slower graphics. Stage lowers its detail by itself when frames take too long, but it has only run on a fast card.

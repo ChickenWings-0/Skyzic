@@ -112,7 +112,7 @@ On Fedora 45 with GNOME 51.2 on Wayland:
 | Ordinary videos get no lyrics | Yes, in the cases tested |
 | Time from shortcut to show | Under 1 second |
 | Cost of drawing a Stage frame at 2560x1440 | 1 to 3 ms on a fast graphics card |
-| Eclipse and Pulse on a real 240 Hz screen at 2560x1440 | About 240 frames a second; the slowest frame took 5 to 10 ms |
+| All four styles on a real 240 Hz screen at 2560x1440 | About 240 frames a second; the slowest frame took 5 to 10 ms |
 | Hindi and Punjabi in English letters | All 209 words in a private check list came out as expected |
 | The clock stays put while lyric lines change | Yes |
 | Wave Bar processor use | About 5% of one core, GNOME and helper together |
