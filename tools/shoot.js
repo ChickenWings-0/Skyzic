@@ -1,5 +1,5 @@
 // Test tool: draws exact moments to PNG files and measures drawing cost.
-// Usage: gjs -m tools/shoot.js OUTDIR [style:seconds[:opened[:drain]] ...] [bench:style ...] [live:style:seconds ...]
+// Usage: gjs -m tools/shoot.js OUTDIR [style:seconds[:opened[:drain]][:shot=N][:open=0..1][:since=S] ...] [bench:style ...] [live:style:seconds ...]
 // Set ART=/path/to/cover.png to use an album cover.
 
 import Gio from 'gi://Gio';
@@ -44,13 +44,14 @@ app.connect('activate', async () => {
         if (still.length) {
             const { view, window } = await open(app, 'manual&w=2560&h=1440');
             for (const job of still) {
-                const [a, b, opened = 99, drain = 0] = job.split(':');
+                const extra = Object.fromEntries(job.split(':').filter(x => x.includes('=')).map(x => x.split('=')).map(([k, v]) => [k, Number(v)]));
+                const [a, b, opened = 99, drain = 0] = job.split(':').filter(x => !x.includes('='));
                 if (a === 'bench') {
                     print(await run(view, `return JSON.stringify(await skyzic.bench('${b}'))`));
                     continue;
                 }
-                const url = await run(view, `return await skyzic.frame('${a}', ${Number(b)}, { opened: ${Number(opened)}, drain: ${Number(drain)}, art: ${JSON.stringify(art)} })`);
-                const file = Gio.File.new_for_path(`${out}/${a}-${b}${opened < 99 ? `-o${opened}` : ''}${drain ? `-d${drain}` : ''}.png`);
+                const url = await run(view, `return await skyzic.frame('${a}', ${Number(b)}, { opened: ${Number(opened)}, drain: ${Number(drain)}, ...${JSON.stringify(extra)}, art: ${JSON.stringify(art)} })`);
+                const file = Gio.File.new_for_path(`${out}/${a}-${b}${opened < 99 ? `-o${opened}` : ''}${drain ? `-d${drain}` : ''}${Object.entries(extra).map(([k, v]) => `-${k}${v}`).join('')}.png`);
                 file.replace_contents(GLib.base64_decode(url.split(',')[1]), null, false, Gio.FileCreateFlags.NONE, null);
             }
             if (jobs.length > still.length)
