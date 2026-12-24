@@ -1,0 +1,69 @@
+# Skyzic
+
+Press a button while music is playing, and your screen becomes the song.
+
+| | |
+|---|---|
+| ![Afterglow](docs/images/afterglow.jpg) | ![Chrome](docs/images/chrome.jpg) |
+| ![Velvet](docs/images/velvet.jpg) | ![Pulse](docs/images/pulse.jpg) |
+
+- **Stage** is a fullscreen lyric show, timed to the vocal and colored by the album cover. It starts when you press the button, or by itself after 5 idle minutes of music.
+- **Wave Bar** turns the black background of the GNOME top bar into waves that move with the music.
+
+![Wave Bar patterns](docs/images/wave-bar.png)
+
+Works with Spotify, YouTube, Apple Music on the web, and any other player that shows up in your system's media controls.
+
+## Install on Fedora
+
+You need GNOME 51.
+
+```bash
+git clone https://github.com/ChickenWings-0/Skyzic.git
+cd Skyzic
+./install.sh
+```
+
+Then log out and back in. To remove it: `./install.sh --uninstall`
+
+## Use it
+
+| Press | What happens |
+|---|---|
+| `Super+Shift+L`, or click the top bar icon | Start or close the show |
+| `Super+Shift+K` | Turn Wave Bar on or off |
+| Right-click the icon | Menu, tempo correction and settings |
+
+During the show:
+
+| Key | What it does |
+|---|---|
+| `1` `2` `3` | Afterglow, Chrome, Velvet |
+| `0` | Back to the style picked for the song |
+| `[` `]` | Lyrics earlier or later. Remembered for each speaker or headphone, and for each video |
+| Any other key, or the mouse | Close |
+
+**Using Bluetooth headphones?** They play sound slightly late, so tap `]` a few times until the words land on the voice. You only do this once.
+
+## Privacy
+
+To find lyrics, Skyzic sends the song's title, artist, album and length to [lrclib.net](https://lrclib.net). You can turn this off in the settings. Sound is analyzed on your computer and is never saved or sent.
+
+## Good to know
+
+- Stage is not a lock screen, and it never changes your lock settings.
+- Songs without synced lyrics get Pulse: the album cover on silk, floating over a record made of light.
+- There's a calm mode with less motion and no flashes. It also follows your system's reduced motion setting.
+- Lyrics belong to their owners. Skyzic doesn't include any; it looks them up and keeps them on your computer only.
+
+## Windows
+
+The Windows app is written and compiles, but hasn't been run on Windows yet. See [docs/windows.md](docs/windows.md).
+
+## More
+
+Planning and design notes are in [docs](docs/README.md). To run the tests, see [docs/architecture.md](docs/architecture.md#testing).
+
+## License
+
+[GPL-3.0](LICENSE), by ChickenWings-0. The fonts in `stage/fonts` are under the SIL Open Font License; their license files are next to them.
