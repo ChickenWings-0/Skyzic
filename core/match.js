@@ -1,6 +1,8 @@
 // Decides whether a lyrics result really is the song that's playing.
 
 import { fold, mainArtist } from './names.js';
+import { translations } from './translated.js';
+import { isUrdu } from './latin-urdu.js';
 
 function bigrams(s) {
     const t = s.replace(/ /g, '');
@@ -74,6 +76,7 @@ export const NEEDED = { app: 0.78, browser: 0.86 };
 // Best trustworthy result, or null. Word timing wins between near-equal matches.
 export function pick(song, guessList, results) {
     const needed = song.browser ? NEEDED.browser : NEEDED.app;
+    const avoid = translations(results);
     let best = null;
     for (const found of results) {
         if (!found.syncedLyrics && !found.instrumental)
@@ -82,7 +85,9 @@ export function pick(song, guessList, results) {
             const s = score(guess, song.duration, found);
             if (s < needed)
                 continue;
-            const rank = s + (found.hasWordSync && found.lyricsfile ? 0.04 : 0) - (found.instrumental ? 0.05 : 0);
+            const rank = s + (found.hasWordSync && found.lyricsfile ? 0.04 : 0) - (found.instrumental ? 0.05 : 0)
+                // Urdu leaves out vowels, so a version someone already typed in other letters reads better.
+                - (avoid.has(found) ? 0.08 : isUrdu(found.syncedLyrics ?? '') ? 0.05 : 0);
             if (!best || rank > best.rank)
                 best = { found, score: s, rank, guess };
         }
