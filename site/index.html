@@ -18,7 +18,7 @@
 <header class="band">
   <a class="logo" href="./"><img src="icon-dark.svg" alt="" width="26" height="26">Skyzic</a>
   <nav aria-label="Page">
-    <a href="#download">Download</a><a href="#install">How to install</a><a href="#help">Help</a><a href="https://github.com/ChickenWings-0/Skyzic">Source code</a>
+    <a href="#download">Download</a><a href="#install">How to install</a><a href="#help">Help</a><a href="https://github.com/ChickenWings-0/Skyzic">Star it on GitHub</a>
   </nav>
 </header>
 
@@ -27,16 +27,27 @@
   <div class="words">
     <h1>Your screen becomes the song</h1>
     <p>Press a button while music plays. Skyzic fills your screen with the lyrics, timed to the voice and colored by the album cover.</p>
-    <p class="actions"><a class="button" id="main-download" href="#download">Download for Windows</a><button class="quiet" data-play="afterglow">Play a preview</button></p>
+    <p class="actions"><a class="button" id="main-download" href="#download">Download for Windows</a><button class="quiet" data-play="afterglow">Play a preview with sound</button></p>
+    <p class="small" id="heads-up">On Windows, you'll need to click <b>More info</b>, then <b>Run anyway</b>. <a href="#install">See how</a></p>
     <p class="small">Free and open source. Works with Spotify, YouTube, Apple Music and most other players.</p>
   </div>
-  <img class="picture" src="images/afterglow.jpg" width="1280" height="720" alt="The words Burn it slow in huge melting letters, against glowing orange light">
+  <video class="picture" src="media/afterglow.mp4" poster="images/afterglow.jpg" width="1280" height="720" muted loop playsinline preload="metadata" aria-label="The words Burn it slow in huge melting letters, against glowing orange light"></video>
 </section>
 
 <section class="styles band" aria-labelledby="styles-title">
   <h2 id="styles-title">Four looks, picked for each song</h2>
-  <p>These run right here in your browser, with made-up songs and no sound. Pick one to fill your screen, then press any key or tap to close it.</p>
+  <p>Pick one to fill your screen, with sound. It runs right here in your browser, with a made-up song and its own music. Press any key or tap to close it.</p>
   <div class="looks" id="looks"></div>
+</section>
+
+<section class="letters band" aria-labelledby="letters-title">
+  <h2 id="letters-title">Sing along in Hindi, Punjabi and Urdu</h2>
+  <p>Skyzic writes the lyrics in English letters. The words stay the same, and nothing gets translated.</p>
+  <dl>
+    <div><dt lang="hi">क्यों नहीं कहते हो</dt><dd>kyun nahi kehte ho</dd></div>
+    <div><dt lang="pa">ਨੱਚ ਲੈ ਅੱਜ ਫਲੋਰ ਤੇ ਬੇਬੀ</dt><dd>nach lai ajj floor te baby</dd></div>
+    <div><dt lang="ur" dir="rtl">یہ رات پرانی ہے</dt><dd>yeh raat purani hai</dd></div>
+  </dl>
 </section>
 
 <section class="download band" id="download" aria-labelledby="download-title">
@@ -48,6 +59,7 @@
       <div id="windows" aria-live="polite">
         <p><a class="button" href="https://github.com/ChickenWings-0/Skyzic/releases">See downloads on GitHub</a></p>
       </div>
+      <p class="notice"><b>Windows will show a warning.</b> Click <b>More info</b>, then <b>Run anyway</b>. <a href="#install">See what it looks like</a></p>
     </article>
     <article>
       <h3>Fedora</h3>
@@ -61,13 +73,25 @@ cd Skyzic
 </section>
 
 <section class="install band" id="install" aria-labelledby="install-title">
-  <h2 id="install-title">How to install it on Windows</h2>
+  <p class="started" id="started" role="status" hidden></p>
+  <h2 id="install-title">Windows will stop you once. Click “More info”, then “Run anyway”.</h2>
+  <p>Windows shows a blue window for every new app that isn't signed yet, and Skyzic is one. Only do this if you got the file from this page or from our GitHub. Leave Windows Security turned on.</p>
   <ol>
-    <li><h3>Download the installer</h3><p>Use the button above. The file is called <b>SkyzicSetup</b>, followed by the version.</p></li>
-    <li><h3>Open it</h3><p>Windows may say <b>Windows protected your PC</b>. It shows this for new apps that aren't signed yet, because it hasn't seen them often enough to know them.</p>
-      <p>If you downloaded the file from this page, choose <b>More info</b>, then <b>Run anyway</b>. Leave Windows Security turned on. Skyzic never needs you to switch it off.</p></li>
-    <li><h3>Play some music</h3><p>Press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>L</kbd>, or click the Skyzic icon near the clock. If you can't see the icon, look behind the small arrow there.</p></li>
+    <li><h3>1. Open the file</h3><p>It's in your Downloads folder and its name starts with <b>SkyzicSetup</b>.</p></li>
+    <li><h3>2. Click “More info”</h3>
+      <div class="guard" aria-hidden="true"><b>Windows protected your PC</b><span>Microsoft Defender SmartScreen prevented an unrecognized app from starting.</span><span class="here link">More info</span><i><em>Don't run</em></i></div></li>
+    <li><h3>3. Click “Run anyway”</h3>
+      <div class="guard" aria-hidden="true"><b>Windows protected your PC</b><span>App: SkyzicSetup<br>Publisher: Unknown publisher</span><i><em class="here">Run anyway</em><em>Don't run</em></i></div></li>
+    <li><h3>4. Play some music</h3><p>Finish the installer, then press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>L</kbd>. You can also click the Skyzic icon near the clock. If it's hidden, look behind the small arrow there.</p></li>
   </ol>
+  <details>
+    <summary>My browser says the file isn't commonly downloaded</summary>
+    <p>That's the same check, done by the browser. Open the browser's downloads list, point at the file, and choose <b>Keep</b>. Edge may ask once more under <b>Show more</b>.</p>
+  </details>
+  <details>
+    <summary>I don't see “Run anyway”</summary>
+    <p>Click <b>More info</b> first, because the button is hidden until you do. If there's no “More info” either, your PC uses Smart App Control or is managed by a school or company, and it only allows signed apps. Please don't switch that off for Skyzic. A Microsoft Store version is planned, and it won't need these steps.</p>
+  </details>
   <details>
     <summary>Check that your download is genuine</summary>
     <p>Open PowerShell in your Downloads folder and run this. The result should match the code shown under the download button.</p>
@@ -98,7 +122,7 @@ cd Skyzic
     <details><summary>How do I remove it?</summary><p>On Windows, quit Skyzic, then open Settings, Apps, Installed apps. On Fedora, run <code>./install.sh --uninstall</code>.</p></details>
     <details><summary>What does Skyzic send over the internet?</summary><p>The song's title, artist, album and length, to look up lyrics. You can turn that off. Sound never leaves your computer. Read the <a href="privacy.html">privacy policy</a>.</p></details>
   </div>
-  <p>Still stuck? <a href="https://github.com/ChickenWings-0/Skyzic/issues">Ask on GitHub</a>.</p>
+  <p>Still stuck? <a href="https://github.com/ChickenWings-0/Skyzic/issues">Ask on GitHub</a>. If you like Skyzic, <a href="https://github.com/ChickenWings-0/Skyzic">give it a star there</a>. It helps other people find it.</p>
 </section>
 </main>
 
@@ -109,7 +133,7 @@ cd Skyzic
 
 <div class="waves" id="waves" hidden>
   <canvas aria-hidden="true"></canvas>
-  <button id="waves-toggle">Pause waves</button>
+  <button id="waves-toggle">Pause motion</button>
 </div>
 <dialog id="show" aria-label="Skyzic preview"></dialog>
 <script type="module" src="site.js"></script>

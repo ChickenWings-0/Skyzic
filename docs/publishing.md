@@ -11,13 +11,14 @@
 It lives in `site/`, uses the app's own visuals, and always offers the newest GitHub release.
 
 - See it on your computer: `node tools/site.mjs --serve`
+- Make its music and clips again, after changing a style or a demo song: `node tools/media.mjs` (needs Edge or Chrome, and ffmpeg)
 - Put it online at <https://chickenwings-0.github.io/Skyzic/>: `tools/publish-site.sh`
 
 ## The Microsoft Store
 
 The first time:
 
-1. In [Partner Center](https://partner.microsoft.com/dashboard), make a new app of the type MSIX and reserve the name Skyzic.
+1. Open [Apps and games](https://partner.microsoft.com/dashboard/apps-and-games/overview) in Partner Center. Choose **New product**, then **MSIX or PWA app**. Type Skyzic, choose **Check availability**, then **Reserve product name**. The name is held for three months.
 2. Open **Product management > Product identity**. Copy `Package/Identity/Name`, `Package/Identity/Publisher` and `Package/Properties/PublisherDisplayName` into `windows/store/identity.json`, exactly as shown.
 3. Run `windows\build.ps1 -Store`, install the package on a test PC, and check it.
 4. Upload `dist\Skyzic-…-x64.msix` and fill in the forms.

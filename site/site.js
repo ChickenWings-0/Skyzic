@@ -7,6 +7,7 @@ import { demos, demoLevels } from './core/demo.js';
 const REPO = 'https://github.com/ChickenWings-0/Skyzic';
 // The app's address in the Microsoft Store, once it's published there.
 const STORE = '';
+const WINDOWS = /Windows NT/.test(navigator.userAgent);
 
 const $ = selector => document.querySelector(selector);
 function make(tag, props = {}, ...children) {
@@ -33,7 +34,16 @@ function offer(release) {
     if (setup.digest?.startsWith('sha256:'))
         parts.push(make('p', { className: 'hash' }, 'SHA-256 of the installer: ', make('code', {}, setup.digest.slice(7).toUpperCase())));
     box.replaceChildren(...parts);
-    main.href = setup.browser_download_url;
+    if (WINDOWS)
+        main.href = setup.browser_download_url;
+    // The next step comes up as the download starts.
+    for (const link of [WINDOWS && main, box.querySelector('.button')].filter(Boolean))
+        link.addEventListener('click', () => {
+            const note = $('#started');
+            note.hidden = false;
+            note.textContent = 'Your download has started. Here\'s what to do when it finishes.';
+            setTimeout(() => $('#install').scrollIntoView(), 300);
+        });
 }
 
 function nothingYet() {
@@ -56,11 +66,19 @@ async function downloads() {
     if (STORE)
         $('#windows').prepend(button('Get it from the Microsoft Store', STORE));
 }
-if (/Linux|X11/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent))
+if (!WINDOWS) {
     $('#main-download').textContent = 'See downloads';
+    $('#heads-up').hidden = true;
+}
 downloads();
 
 // ---- Previews ----
+
+function clip(id, label) {
+    const video = make('video', { src: `media/${id}.mp4`, poster: `images/${id}.jpg`, width: 1280, height: 720, muted: true, loop: true, playsInline: true, preload: 'none' });
+    video.setAttribute('aria-label', label);
+    return video;
+}
 
 const looks = [
     ['afterglow', 'Afterglow', 'Letters melt in warm light', 'The words Burn it slow, dark against orange light'],
@@ -69,26 +87,61 @@ const looks = [
     ['pulse', 'Pulse', 'A record of light, for songs without lyrics', 'An album cover turned into a glowing record'],
 ];
 $('#looks').append(...looks.map(([id, name, note, alt]) => {
-    const look = make('button', { className: 'look' }, make('span', {}, make('img', { src: `images/${id}.jpg`, alt, width: 1280, height: 720, loading: 'lazy' })), make('b', {}, name), note);
+    const look = make('button', { className: 'look' }, make('span', {}, clip(id, alt)), make('b', {}, name), note);
     look.dataset.play = id;
     return look;
 }));
 
-const show = $('#show');
+const show = $('#show'), sound = new Audio();
+let silent = false, follow = 0;
+sound.loop = true;
+sound.preservesPitch = false;
+
+// The show runs its own clock. It starts the music when it's ready, and then keeps to it.
+function accompany(page) {
+    const state = page.skyzic?.state();
+    if (!state?.style || !state.position)
+        return;
+    const file = `media/${state.style}.m4a`;
+    if (!sound.src.endsWith(file) || sound.muted !== silent) {
+        if (!sound.src.endsWith(file))
+            sound.src = file;
+        sound.currentTime = state.position;
+        sound.muted = silent;
+        sound.play().catch(() => {});
+    } else if (!sound.paused && sound.readyState > 2) {
+        page.skyzic.clock({ position: sound.currentTime, playing: true });
+    }
+}
+
 function play(style) {
+    // Phones only allow sound that starts with a tap, so it starts now, unheard until the show is ready.
+    sound.src = `media/${style}.m4a`;
+    sound.muted = true;
+    sound.play().catch(() => {});
     const frame = make('iframe', { src: `stage/index.html?demo=${style}&keep`, title: 'Skyzic preview' });
     const close = make('button', { onclick: () => show.close() }, 'Close');
+    const mute = make('button', { onclick: () => {
+        silent = !silent;
+        mute.textContent = silent ? 'Sound on' : 'Sound off';
+        frame.contentWindow.focus();
+    } }, silent ? 'Sound on' : 'Sound off');
     frame.onload = () => {
         const page = frame.contentWindow;
         // The show asks its host to close it, as it would in the app.
         page.webkit = { messageHandlers: { skyzic: { postMessage: text => JSON.parse(text).type === 'close' && show.close() } } };
         page.focus();
+        follow = setInterval(() => accompany(page), 250);
     };
-    show.replaceChildren(frame, close);
+    show.replaceChildren(frame, make('div', {}, mute, close));
     show.showModal();
+    clips();
     show.requestFullscreen?.().catch(() => {});
 }
 show.addEventListener('close', () => {
+    clearInterval(follow);
+    sound.pause();
+    clips();
     show.replaceChildren();
     if (document.fullscreenElement)
         document.exitFullscreen();
@@ -117,6 +170,21 @@ document.addEventListener('click', async e => {
     }
 });
 
+// ---- Moving pictures ----
+
+// Only the clips in view play, and never behind the show.
+let moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const inView = new Set();
+function clips() {
+    for (const video of document.querySelectorAll('video'))
+        moving && !show.open && inView.has(video) ? video.play().catch(() => {}) : video.pause();
+}
+const watch = new IntersectionObserver(entries => {
+    entries.forEach(e => inView[e.isIntersecting ? 'add' : 'delete'](e.target));
+    clips();
+}, { threshold: 0.3 });
+document.querySelectorAll('video').forEach(v => watch.observe(v));
+
 // ---- Wave Bar ----
 
 function waves() {
@@ -131,11 +199,11 @@ ${DECLARATIONS}
 out vec4 o;
 void main(){ vec2 uv = gl_FragCoord.xy / w_size; o = skyzic_waves(vec2(uv.x, 1.0 - uv.y)); }`, 'waves');
     const motion = new WaveMotion(), song = demos.afterglow;
-    let on = !matchMedia('(prefers-reduced-motion: reduce)').matches, last = 0;
+    let last = 0;
     const draw = now => {
-        if (!on || document.hidden || show.open) {
+        if (!moving || document.hidden || show.open) {
             last = 0;
-            if (on)
+            if (moving)
                 setTimeout(() => requestAnimationFrame(draw), 400);
             return;
         }
@@ -164,18 +232,19 @@ void main(){ vec2 uv = gl_FragCoord.xy / w_size; o = skyzic_waves(vec2(uv.x, 1.0
         gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
     const label = () => {
-        toggle.textContent = on ? 'Pause waves' : 'Play waves';
-        canvas.style.visibility = on ? '' : 'hidden';
+        toggle.textContent = moving ? 'Pause motion' : 'Play motion';
+        canvas.style.visibility = moving ? '' : 'hidden';
     };
     toggle.onclick = () => {
-        on = !on;
+        moving = !moving;
         label();
-        if (on)
+        clips();
+        if (moving)
             requestAnimationFrame(draw);
     };
     box.hidden = false;
     label();
-    if (on)
+    if (moving)
         requestAnimationFrame(draw);
 }
 waves();

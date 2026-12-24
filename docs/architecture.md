@@ -33,7 +33,7 @@ The extension starts the helper and Stage as separate programs. Stage does its o
 | `extension/` | GNOME extension and its settings |
 | `windows/` | Windows app (C#) |
 | `tests/` | Core tests, and `rig/` for tests in a real GNOME session |
-| `tools/` | Tools for drawing exact frames |
+| `tools/` | Tools for drawing exact frames, and for the website and its music |
 
 ## Song info
 
