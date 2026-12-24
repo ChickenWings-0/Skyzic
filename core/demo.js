@@ -47,10 +47,13 @@ export const demos = {
     pulse: { title: 'No Words', artist: 'Skyzic Demo', duration: 46, bpm: 104, art: 'art/demo.jpg', lines: [], breaks: [[6.2, 8.1], [16.8, 18.5], [24.6, 26.5], [35.2, 36.9]] },
 };
 
+// Where the beat starts over: at the beginning, at the chorus, and after every break.
+export const demoAnchors = demo => [0, ...[demo.lines.find(l => l.chorus)?.start].filter(Boolean), ...(demo.breaks ?? []).map(([, b]) => b)];
+
 // Stand-in sound levels, so the demos move without any music playing.
 export function demoLevels(demo, t) {
     const beatLength = 60 / demo.bpm * (demo.bpm > 120 ? 2 : 1);
-    const phase = t / beatLength % 1;
+    const phase = (t - demoAnchors(demo).findLast(a => a <= Math.max(t, 0))) / beatLength % 1;
     const chorus = demo.lines.find(l => l.chorus)?.start ?? 0;
     const quiet = t < 3 ? 0.3 : t < chorus - 0.7 ? 0.55 : t < chorus ? 0 : demo.breaks?.some(([a, b]) => t >= a && t < b) ? 0.22 : 1;
     const beat = Math.exp(-phase * 5) * quiet;
