@@ -10,6 +10,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import { Extension, gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 import { WaveBar } from './wavebar.js';
+import { LyricLine } from './lyricline.js';
 
 const IDLE_INHIBITED = 8;
 
@@ -91,8 +92,6 @@ export default class Skyzic extends Extension {
         this.indicator.connect('destroy', () => {
             this.indicator = null;
         });
-        this.lyric = new St.Label({ style_class: 'skyzic-lyric', y_align: Clutter.ActorAlign.CENTER, visible: false });
-        this.lyric.clutter_text.ellipsize = 3;
 
         const keys = Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW | Shell.ActionMode.POPUP;
         Main.wm.addKeybinding('shortcut-stage', this.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, keys, () => this.toggleStage());
@@ -102,11 +101,13 @@ export default class Skyzic extends Extension {
             'changed::stage-idle', () => this.#watchIdle(),
             'changed::stage-idle-minutes', () => this.#watchIdle(),
             'changed::wave-enabled', () => this.#listen(),
-            'changed::wave-lyrics', () => this.#showLine(this.line),
+            'changed::wave-lyrics', () => this.#watchLines(),
+            'changed::lyrics-latin', () => this.#send({ latin: this.settings.get_boolean('lyrics-latin') }),
             'changed::lyrics-online', () => this.#send({ online: this.settings.get_boolean('lyrics-online') }), this);
         Main.layoutManager.panelBox.connectObject('notify::visible', () => this.#listen(), this);
         global.display.connectObject('window-created', (_d, window) => this.#raise(window), this);
         this.#watchIdle();
+        this.#watchLines();
         this.#startHelper();
     }
 
@@ -177,8 +178,11 @@ export default class Skyzic extends Extension {
             const stage = this.stage = launcher.spawnv(args);
             this.stageInput = stage.get_stdin_pipe();
             stage.wait_async(null, () => {
-                if (this.stage === stage)
-                    this.stage = this.stageInput = null;
+                if (this.stage !== stage)
+                    return;
+                this.stage = this.stageInput = null;
+                // The timing may have been adjusted during the show.
+                this.#send({ timing: true });
             });
         } catch (e) {
             this.stage = null;
@@ -291,7 +295,7 @@ export default class Skyzic extends Extension {
             read();
         });
         read();
-        this.#send({ online: this.settings.get_boolean('lyrics-online') });
+        this.#send({ online: this.settings.get_boolean('lyrics-online'), latin: this.settings.get_boolean('lyrics-latin'), lines: !!this.lyric });
         this.#listen();
     }
 
@@ -329,7 +333,7 @@ export default class Skyzic extends Extension {
             this.#listen();
         }
         if ('line' in m)
-            this.#showLine(m.line);
+            this.lyric?.show(m.line);
     }
 
     #listen() {
@@ -350,14 +354,25 @@ export default class Skyzic extends Extension {
         }
     }
 
-    #showLine(line) {
-        this.line = line ?? null;
-        const on = !!line && this.settings.get_boolean('wave-lyrics');
-        if (on && !this.lyric.get_parent())
-            Main.panel._centerBox.add_child(this.lyric);
-        if (on)
-            this.lyric.text = line;
-        this.lyric.visible = on;
+    // The lyric line only exists, and is only worked out, while it's wanted.
+    #watchLines() {
+        const on = this.settings.get_boolean('wave-lyrics');
+        if (on && !this.lyric)
+            this.lyric = new LyricLine();
+        if (!on) {
+            this.lyric?.destroy();
+            this.lyric = null;
+        }
+        this.#send({ lines: on });
+    }
+
+    // GNOME allows one settings window at a time, so bring it forward if it's already open.
+    openPreferences() {
+        const open = global.get_window_actors().map(a => a.meta_window).find(w => /^org\.gnome\.Shell\.Extensions$/i.test(w.get_wm_class() ?? ''));
+        if (open)
+            Main.activateWindow(open);
+        else
+            super.openPreferences();
     }
 
     // Auto sometimes hears half or double the real tempo. The fix is remembered for this song.

@@ -14,8 +14,9 @@
 }
 .skyzic-lyric {
   font-weight: bold;
-  margin: 0 0.5em;
-  max-width: 34em;
+}
+#panel.skyzic-waves .skyzic-lyric {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
 }
 .skyzic-menu-note {
   font-size: 0.9em;
