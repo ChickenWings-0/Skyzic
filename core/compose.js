@@ -109,6 +109,58 @@ function joinShort(lines) {
     return out;
 }
 
+// Eclipse moves between two places: far outside the black hole, and in the middle of it. Most of the
+// song is spent inside. Returns { first, last, cut } for each visit, as line numbers.
+const OUTSIDE = 7, INSIDE = 16;
+export const DIVE = 2.2, RISE = 2.6;
+export function planDives(lines, drops) {
+    const visits = [], dropAt = new Set(drops.map(d => d.at));
+    const start = l => l.words[0].start, end = l => l.words.at(-1).end;
+    let visit = null, since = lines.length ? start(lines[0]) : 0;
+    // The last line is left out: it falls into the hole, seen from outside.
+    for (let i = 0; i < lines.length - 1; i++) {
+        const at = start(lines[i]), cut = dropAt.has(at), soon = drops.find(d => d.at > at)?.at - at;
+        if (visit) {
+            const rest = at - end(lines[i - 1]);
+            // Come out when it's been long enough, for a long break, or so a chorus can cut back in.
+            if (!cut && (at - since >= INSIDE && !(soon < RISE) || rest > 12 || (at - since > 6 && soon >= RISE && soon < 7))) {
+                visit = null;
+                since = end(lines[i - 1]);
+            }
+        }
+        if (!visit && (cut || (i > 0 && at - since >= OUTSIDE && !(soon < 7)))) {
+            visit = { first: i, last: i, cut };
+            visits.push(visit);
+            since = at;
+        }
+        if (visit)
+            visit.last = i;
+    }
+    return visits;
+}
+
+// The visits in seconds, with more of them during long breaks without words.
+function withBreaks(visits, staged) {
+    const dives = visits.map(v => ({ from: staged[v.first].from, to: staged[v.last].to, cut: v.cut }));
+    if (!dives.length)
+        return dives;
+    staged.slice(1).forEach((next, i) => {
+        const prev = staged[i], inside = l => dives.find(d => !d.empty && l.from >= d.from && l.from < d.to);
+        const here = inside(prev), there = inside(next);
+        if (here && here === there)
+            return;
+        // Be back outside in time for the next line, unless it's sung inside as well.
+        const until = there && !there.cut ? next.from : next.from - RISE - 0.5;
+        for (let from = prev.to + (here ? RISE + OUTSIDE : 4); until - from >= 6; from += INSIDE + RISE + OUTSIDE) {
+            const left = until - from;
+            dives.push({ from, to: left < INSIDE + RISE + OUTSIDE + 6 ? until : from + INSIDE, cut: false, empty: true });
+            if (dives.at(-1).to === until)
+                break;
+        }
+    });
+    return dives;
+}
+
 export function compose(song, rawLines, style = 'afterglow', profile = null) {
     const limits = LIMITS[style] ?? LIMITS.afterglow;
     const seed = seedOf(`${fold(song.artist)}/${fold(song.title)}`);
@@ -135,6 +187,12 @@ export function compose(song, rawLines, style = 'afterglow', profile = null) {
             flips.add(i);
     }
 
+    const visits = style === 'eclipse' ? planDives(lines, drops) : [];
+    for (const v of visits) {
+        for (let i = v.first; i <= v.last; i++)
+            flips.add(i);
+    }
+
     const energy = t => {
         const e = profile?.energy;
         return e?.length ? e[clamp(Math.floor(t * 2), 0, e.length - 1)] ?? 0.5 : 0.5;
@@ -153,12 +211,13 @@ export function compose(song, rawLines, style = 'afterglow', profile = null) {
         const longest = Math.max(...rows.map(r => r.reduce((a, w) => a + widthOf(w.text) + 1, -1)));
         const width = big
             ? Math.min(limits.widest, Math.max(1.05, longest * limits.char * 3.6))
-            : clamp(longest * limits.char * (0.72 + 0.62 * power), 0.24, 1.46);
+            // Inside the black hole they have to fit in its middle.
+            : clamp(longest * limits.char * (0.72 + 0.62 * power), 0.24, visits.length && flips.has(i) ? 1.12 : 1.46);
         // Quiet lines wander from side to side; loud ones take the middle.
         side = -side;
         const room = Math.max(0, 0.80 - width / 2);
-        const x = big ? 0 : side * room * (0.25 + 0.6 * random(i)) * (limits.wander ?? 1);
-        const y = big ? (flips.has(i) ? 0 : (limits.y ?? 0) * 0.8) : (limits.y ?? 0.03) + (random(i + 500) - 0.5) * 0.14 * (limits.wander ?? 1);
+        const x = big || (visits.length && flips.has(i)) ? 0 : side * room * (0.25 + 0.6 * random(i)) * (limits.wander ?? 1);
+        const y = visits.length && flips.has(i) ? 0 : big ? (flips.has(i) ? 0 : (limits.y ?? 0) * 0.8) : (limits.y ?? 0.03) + (random(i + 500) - 0.5) * 0.14 * (limits.wander ?? 1);
 
         const words = l.words.map((w, k) => ({
             text: w.text, at: w.start,
@@ -184,7 +243,7 @@ export function compose(song, rawLines, style = 'afterglow', profile = null) {
         const linger = l.loud ? 1.3 : 0.9;
         l.to = Math.min(l.sungTo + linger, next ? Math.max(next.first - lead, l.sungTo) : Infinity);
         // Hold the lit wall between two flipped lines, so it doesn't blink.
-        if (l.flip && next?.flip)
+        if (l.flip && next?.flip && (style !== 'eclipse' || next.first - l.sungTo < 4))
             l.to = Math.max(l.to, next.first - lead);
         l.fade = clamp((l.to - l.sungTo) * 0.7, 0.10, 0.45);
     });
@@ -199,6 +258,7 @@ export function compose(song, rawLines, style = 'afterglow', profile = null) {
     }
     return {
         style, seed, title: song.title, artist: song.artist, duration: song.duration ?? 0,
+        dives: withBreaks(visits, staged),
         lines: staged, drops: drops.filter(d => staged.some(l => l.flip && l.first === d.at)),
     };
 }
@@ -253,9 +313,8 @@ export function sample(show, t, levels, { calm = false, opened = 99, title = nul
             breath = ease(clamp((t - a) / rise)) * ease(clamp((b - t) / fall));
         }
     }
-    // How far into a chorus the camera is. It cuts in on the drop and drifts back out afterwards.
-    const lit = show.lines.findLast(l => l.flip && l.from <= t);
-    const swell = !lit ? 0 : t < lit.to ? 1 : ease(1 - clamp((t - lit.to) / 2.6));
+    // How far inside the black hole the camera is. It cuts in on a drop, glides in otherwise, and drifts back out.
+    const swell = Math.max(0, ...(show.dives ?? []).map(d => t >= d.to ? ease(1 - clamp((t - d.to) / RISE)) : t >= d.from ? 1 : d.cut ? 0 : ease(clamp(1 - (d.from - t) / DIVE))));
     const out = line?.fade ? clamp((t - (line.to - line.fade)) / line.fade) : 0;
     const next = line?.flip ? show.lines[show.lines.indexOf(line) + 1] : null;
     return {

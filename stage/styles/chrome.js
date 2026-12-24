@@ -47,6 +47,12 @@ float map(vec3 p){
   if (uBreath > .001) d = min(d, drops(p));
   return d;
 }
+// How much a letter covers this spot. It grows together with the metal, and there's none before the word is sung.
+float covers(vec2 p, float edge){
+  Ink k = ink(p); float a = max(k.age, 0.);
+  float grown = step(0., k.age) * clamp(1. - exp(-a * 7.5) * cos(a * 10.), 0., 1.);
+  return smoothstep(edge, -edge, k.d + (1. - grown) * .070 * uInk.y) * smoothstep(0., .25, a);
+}
 vec3 normal(vec3 p){
   float h = uN > 0 ? .0014 + .0022 * uInk.y : .0030; vec2 e = vec2(h, -h);
   return normalize(e.xyy * map(p + e.xyy) + e.yyx * map(p + e.yyx) + e.yxy * map(p + e.yxy) + e.xxx * map(p + e.xxx));
@@ -85,11 +91,13 @@ void main(){
     wall *= .80 + .20 * ring * smoothstep(1., .2, r) + .30 * uBeat + 1.3 * uPunch;
     wall += uKey * .30 * exp(-dot(p - vec2(0, .30), p - vec2(0, .30)) * 26.) * (.4 + uPunch);
     if (uN > 0){
-      Ink s = ink(p * 1.01);
-      // a word only casts its shadow once it's there
-      wall *= 1. - .42 * smoothstep(.006, -.006, s.d) * smoothstep(0., .14, s.age) * (1. - uOut);
-      Ink f = ink(p + vec2(-.012, .022));
-      wall *= 1. - .35 * smoothstep(.06, -.02, f.d) * smoothstep(0., .14, f.age) * (1. - uOut);
+      wall *= 1. - .42 * covers(p * 1.01, .006) * (1. - uOut);
+      // The soft shadow is an average of many small sharp ones. Spreading one out instead would fill
+      // each word's rectangle in the texture and show its edges.
+      float soft = 0., turn = hash(gl_FragCoord.xy) * 6.283;
+      for (float i = 0.; i < 14.; i++)
+        soft += covers(p + vec2(-.012, .022) + sqrt((i + .5) / 14.) * .034 * uInk.y * vec2(cos(i * 2.4 + turn), sin(i * 2.4 + turn)), .012);
+      wall *= 1. - .40 * soft / 14. * (1. - uOut);
     }
     bg = wall * uWall;
   }
