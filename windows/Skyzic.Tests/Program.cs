@@ -33,6 +33,7 @@ var path = Path.Combine(folder, "deep", "settings.json");
 new Settings { WavePattern = "liquid", StageIdleMinutes = 9 }.Save(path);
 var back = Settings.Load(path);
 Check("settings survive a restart", back.WavePattern == "liquid" && back.StageIdleMinutes == 9);
+Check("Hindi and Punjabi are shown in English letters unless turned off", back.LatinLyrics && !JsonSerializer.Deserialize<Settings>("{\"LatinLyrics\":false}")!.LatinLyrics);
 File.WriteAllText(path, "{ broken");
 Check("broken settings fall back to defaults", Settings.Load(path).StageIdleMinutes == 5);
 File.WriteAllText(path, """{"StageIdleMinutes": -4, "WaveFps": 9999}""");

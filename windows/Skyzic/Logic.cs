@@ -11,6 +11,7 @@ public sealed class Settings
     public string Hotkey { get; set; } = "Ctrl+Alt+L";
     public string WaveHotkey { get; set; } = "Ctrl+Alt+K";
     public bool OnlineLyrics { get; set; } = true;
+    public bool LatinLyrics { get; set; } = true;
     public bool StartWithWindows { get; set; }
 
     public bool StageIdle { get; set; } = true;

@@ -303,7 +303,7 @@ sealed class App : System.Windows.Application
         switch (m.GetProperty("type").GetString())
         {
             case "ready":
-                from.Run($"skyzic.settings({JsonSerializer.Serialize(new { style = settings.StageStyle, calm = settings.StageCalm })})");
+                from.Run($"skyzic.settings({JsonSerializer.Serialize(new { style = settings.StageStyle, calm = settings.StageCalm, latin = settings.LatinLyrics })})");
                 if (!demo)
                     from.Run(found is null ? "skyzic.nothing()" : $"skyzic.song({found})");
                 SendClock();

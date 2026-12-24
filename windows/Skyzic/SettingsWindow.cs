@@ -30,10 +30,10 @@ sealed class SettingsWindow : Window
         Check(stage, "Start when idle", "Only while music is playing. Stage is not a lock screen.", () => s.StageIdle, v => s.StageIdle = v);
         Slide(stage, "Idle minutes", 1, 60, "", () => s.StageIdleMinutes, v => s.StageIdleMinutes = v);
         Pick(stage, "Show on", [("primary", "Main monitor"), ("secondary", "Second monitor"), ("all", "All monitors")], () => s.StageMonitors, v => s.StageMonitors = v);
-        Pick(stage, "Style", [("auto", "Pick for each song"), ("afterglow", "Afterglow"), ("chrome", "Chrome"), ("velvet", "Velvet")], () => s.StageStyle, v => s.StageStyle = v);
+        Pick(stage, "Style", [("auto", "Pick for each song"), ("afterglow", "Afterglow"), ("chrome", "Chrome"), ("eclipse", "Eclipse")], () => s.StageStyle, v => s.StageStyle = v);
         Check(stage, "Calm mode", "Less movement, and no cuts to black", () => s.StageCalm, v => s.StageCalm = v);
         var previews = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        foreach (var name in new[] { "Afterglow", "Chrome", "Velvet", "Pulse" })
+        foreach (var name in new[] { "Afterglow", "Chrome", "Eclipse", "Pulse" })
         {
             var b = new Button { Content = name, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(14, 6, 14, 6) };
             b.Click += (_, _) => demo(name.ToLowerInvariant());
@@ -63,6 +63,8 @@ sealed class SettingsWindow : Window
 
         var general = Page();
         Check(general, "Start with Windows", null, () => s.StartWithWindows, v => s.StartWithWindows = v);
+        Check(general, "Show Hindi and Punjabi in English letters", "Converted automatically, so some spellings may be a little off.",
+            () => s.LatinLyrics, v => s.LatinLyrics = v);
         Check(general, "Look up lyrics online", "Sends the song's title, artist, album and length to lrclib.net. Nothing else is sent, and sound never leaves this computer.",
             () => s.OnlineLyrics, v => s.OnlineLyrics = v);
 
