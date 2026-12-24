@@ -159,8 +159,8 @@ export default class SkyzicPreferences extends ExtensionPreferences {
         choice(move, 'wave-paused', _('When music pauses'), [['normal', _('Return to the normal bar')], ['flat', _('Settle to a flat line')]]);
         spin(move, 'wave-fps', _('Frames per second'), _('Higher is smoother and uses more power'));
 
-        const words = group(wave, _('Lyrics'));
-        toggle(words, 'wave-lyrics', _('Show the current line in the top bar'));
+        const line = group(wave, _('Lyrics'));
+        toggle(line, 'wave-lyrics', _('Show the current line in the top bar'));
 
         // ---- Privacy ----
         const about = page(_('Privacy'), 'preferences-system-privacy-symbolic');
