@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skyzic: your screen becomes the song</title>
+<meta name="description" content="A free, open-source lyric show and taskbar waves for Windows and Fedora. Works with Spotify, YouTube and Apple Music.">
+<meta property="og:title" content="Skyzic">
+<meta property="og:description" content="Press a button while music plays, and your screen becomes the song.">
+<meta property="og:image" content="https://chickenwings-0.github.io/Skyzic/images/afterglow.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#f3901f">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#download">Skip to download</a>
+<header class="band">
+  <a class="logo" href="./"><img src="icon-dark.svg" alt="" width="26" height="26">Skyzic</a>
+  <nav aria-label="Page">
+    <a href="#download">Download</a><a href="#install">How to install</a><a href="#help">Help</a><a href="https://github.com/ChickenWings-0/Skyzic">Source code</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero">
+  <div class="words">
+    <h1>Your screen becomes the song</h1>
+    <p>Press a button while music plays. Skyzic fills your screen with the lyrics, timed to the voice and colored by the album cover.</p>
+    <p class="actions"><a class="button" id="main-download" href="#download">Download for Windows</a><button class="quiet" data-play="afterglow">Play a preview</button></p>
+    <p class="small">Free and open source. Works with Spotify, YouTube, Apple Music and most other players.</p>
+  </div>
+  <img class="picture" src="images/afterglow.jpg" width="1280" height="720" alt="The words Burn it slow in huge melting letters, against glowing orange light">
+</section>
+
+<section class="styles band" aria-labelledby="styles-title">
+  <h2 id="styles-title">Four looks, picked for each song</h2>
+  <p>These run right here in your browser, with made-up songs and no sound. Pick one to fill your screen, then press any key or tap to close it.</p>
+  <div class="looks" id="looks"></div>
+</section>
+
+<section class="download band" id="download" aria-labelledby="download-title">
+  <h2 id="download-title">Download</h2>
+  <div class="two">
+    <article>
+      <h3>Windows</h3>
+      <p>Windows 11, 64-bit. Windows 10 should work, but it hasn't been tested yet.</p>
+      <div id="windows" aria-live="polite">
+        <p><a class="button" href="https://github.com/ChickenWings-0/Skyzic/releases">See downloads on GitHub</a></p>
+      </div>
+    </article>
+    <article>
+      <h3>Fedora</h3>
+      <p>Needs GNOME 51. Skyzic adds the waves to your top bar and an icon to start the show.</p>
+      <div class="code"><pre id="fedora-code">git clone https://github.com/ChickenWings-0/Skyzic.git
+cd Skyzic
+./install.sh</pre><button class="copy" data-copy="fedora-code">Copy</button></div>
+      <p>Then log out and back in.</p>
+    </article>
+  </div>
+</section>
+
+<section class="install band" id="install" aria-labelledby="install-title">
+  <h2 id="install-title">How to install it on Windows</h2>
+  <ol>
+    <li><h3>Download the installer</h3><p>Use the button above. The file is called <b>SkyzicSetup</b>, followed by the version.</p></li>
+    <li><h3>Open it</h3><p>Windows may say <b>Windows protected your PC</b>. It shows this for new apps that aren't signed yet, because it hasn't seen them often enough to know them.</p>
+      <p>If you downloaded the file from this page, choose <b>More info</b>, then <b>Run anyway</b>. Leave Windows Security turned on. Skyzic never needs you to switch it off.</p></li>
+    <li><h3>Play some music</h3><p>Press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>L</kbd>, or click the Skyzic icon near the clock. If you can't see the icon, look behind the small arrow there.</p></li>
+  </ol>
+  <details>
+    <summary>Check that your download is genuine</summary>
+    <p>Open PowerShell in your Downloads folder and run this. The result should match the code shown under the download button.</p>
+    <div class="code"><pre id="hash-code">Get-FileHash .\SkyzicSetup*.exe</pre><button class="copy" data-copy="hash-code">Copy</button></div>
+  </details>
+</section>
+
+<section class="keys band" aria-labelledby="keys-title">
+  <h2 id="keys-title">The keys worth knowing</h2>
+  <table>
+    <thead><tr><th scope="col">What it does</th><th scope="col">Windows</th><th scope="col">Fedora</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Start or close the show</th><td><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>L</kbd></td><td><kbd>Super</kbd> <kbd>Shift</kbd> <kbd>L</kbd></td></tr>
+      <tr><th scope="row">Turn the waves on or off</th><td><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>K</kbd></td><td><kbd>Super</kbd> <kbd>Shift</kbd> <kbd>K</kbd></td></tr>
+      <tr><th scope="row">Change the look during the show</th><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td></tr>
+      <tr><th scope="row">Lyrics earlier or later</th><td><kbd>[</kbd> <kbd>]</kbd></td><td><kbd>[</kbd> <kbd>]</kbd></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="help band" id="help" aria-labelledby="help-title">
+  <h2 id="help-title">Help</h2>
+  <div class="answers">
+    <details><summary>The lyrics are early or late</summary><p>Bluetooth headphones play sound slightly late. During the show, tap <kbd>]</kbd> until the words land on the voice. Skyzic remembers it for those headphones.</p></details>
+    <details><summary>A song has no lyrics</summary><p>Not every song has timed lyrics. Those songs get Pulse, where the album cover becomes a record made of light.</p></details>
+    <details><summary>Where are the waves on Windows?</summary><p>They sit behind the taskbar if it can be see-through, or in their own strip at the bottom of the screen. You can choose in Settings, under Wave Bar.</p></details>
+    <details><summary>How do I update?</summary><p>On Windows, right-click the Skyzic icon and choose <b>Check for updates</b>. Quit Skyzic before you run the new installer. On Fedora, run <code>git pull</code> and <code>./install.sh</code> again.</p></details>
+    <details><summary>How do I remove it?</summary><p>On Windows, quit Skyzic, then open Settings, Apps, Installed apps. On Fedora, run <code>./install.sh --uninstall</code>.</p></details>
+    <details><summary>What does Skyzic send over the internet?</summary><p>The song's title, artist, album and length, to look up lyrics. You can turn that off. Sound never leaves your computer. Read the <a href="privacy.html">privacy policy</a>.</p></details>
+  </div>
+  <p>Still stuck? <a href="https://github.com/ChickenWings-0/Skyzic/issues">Ask on GitHub</a>.</p>
+</section>
+</main>
+
+<footer class="band">
+  <p>Made by <a href="https://github.com/ChickenWings-0">ChickenWings-0</a>. Free software under the <a href="https://github.com/ChickenWings-0/Skyzic/blob/main/LICENSE">GPL-3.0</a>. <a href="privacy.html">Privacy</a></p>
+  <p>Skyzic isn't connected to Spotify, YouTube, Apple, Microsoft or Fedora.</p>
+</footer>
+
+<div class="waves" id="waves" hidden>
+  <canvas aria-hidden="true"></canvas>
+  <button id="waves-toggle">Pause waves</button>
+</div>
+<dialog id="show" aria-label="Skyzic preview"></dialog>
+<script type="module" src="site.js"></script>
+</body>
+</html>
