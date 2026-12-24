@@ -28,7 +28,7 @@ check("but the room keeps moving", len({subprocess.run(["md5sum", screenshot(f"p
 p.say("play"); time.sleep(0.6); check("playing carries on", state()["position"] > a + 0.2)
 
 key(TWO); until("2 switches to Chrome", is_("style", "chrome"), 3); p.say("seek 12.6"); time.sleep(1.4); screenshot("stage-chrome")
-key(THREE); until("3 switches to Velvet", is_("style", "velvet"), 3); p.say("seek 12.6"); time.sleep(1.6); screenshot("stage-velvet")
+key(THREE); until("3 switches to Eclipse", is_("style", "eclipse"), 3); p.say("seek 12.6"); time.sleep(1.6); screenshot("stage-eclipse")
 check("still open after those keys", shell(f"{WINDOWS}.length") == 1)
 key(RIGHT_BRACKET); key(RIGHT_BRACKET)
 until("] moves the lyrics later", lambda: abs(state()["delay"]["device"] - 0.1) < 0.001, 3)

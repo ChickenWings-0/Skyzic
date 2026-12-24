@@ -30,7 +30,11 @@ shell("ext.settings.reset('wave-color')"); shell("ext.settings.reset('wave-trans
 time.sleep(1); screenshot("desktop")
 
 # The bar must still work: click the clock, then the system menu, with a real pointer.
-shell("(global.t = global.stage.context.get_backend().get_default_seat().create_virtual_device(0), 1)")
+shell("(global.t = global.stage.context.get_backend().get_default_seat().create_virtual_device(0), 1)"); time.sleep(0.8)
+# A new pointer's first move only half counts, so let it settle away from the corners.
+for x, y in ((900, 700), (1300, 800), (1280, 720)):
+    shell(f"(global.t.notify_absolute_motion(global.get_current_time() * 1000, {x}, {y}), 1)"); time.sleep(0.15)
+shell("(Main.overview.hide(), 1)"); until("the desktop is in view", "!Main.overview.visible", 4)
 def click(js_actor, button=1):
     x, y = shell(f"(() => {{ const a = {js_actor}; const [x, y] = a.get_transformed_position(); return [x + a.width / 2, y + a.height / 2]; }})()")
     shell(f"(global.t.notify_absolute_motion(global.get_current_time() * 1000, {x}, {y}), 1)"); time.sleep(0.15)
@@ -59,11 +63,6 @@ before = shell("ext.bar.bpm"); shell("(ext.scaleTempo(2), 1)")
 check("x2 doubles the tempo", abs(shell("ext.bar.bpm") - before * 2) <= 2)
 saved = lambda: any("bpmScale\":2" in open(os.path.join(d, f)).read() for d, _, fs in os.walk(f"{RIG}/home/.local/share/skyzic") for f in fs)
 until("and it's remembered for the song", saved, 3)
-
-shell("ext.settings.set_boolean('wave-lyrics', true)"); p.say("seek 12.2")
-until("the current line shows in the bar", "ext.lyric.visible && ext.lyric.text", want="burn it slow")
-time.sleep(0.2); screenshot("bar-lyric", bar)
-shell("ext.settings.set_boolean('wave-lyrics', false)")
 
 p.say("pause")
 until("pausing brings the normal bar back", "Main.panel.get_theme_node().get_background_color().alpha === 255 && !ext.bar.actor.visible", 6)

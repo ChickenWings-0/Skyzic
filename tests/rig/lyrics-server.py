@@ -3,7 +3,7 @@ import json, sys, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 LINES = [(3, "window down"), (6, "your name in sodium"), (9, "say it like heat"), (12, "burn it slow"), (15, "let the whole street know"),
-         (19, "nobody on the bridge"), (22, "nobody at the wheel"), (26, "burn it slow"), (29, "let the whole street know"), (34, "slower")]
+         (19, "nobody on the bridge"), (22, "nobody at the wheel"), (26, "burn it slow"), (29, "let the whole street know"), (34, "slower and slower until the last train leaves the platform and nobody is left to say goodbye")]
 LRC = "\n".join(f"[00:{t:02d}.00]{w}" for t, w in LINES)
 
 def words_file():
@@ -15,7 +15,9 @@ def words_file():
             out += [f'  - text: "{w} "', f"    start_ms: {t*1000+i*2000//len(ws)}", f"    end_ms: {t*1000+(i+1)*2000//len(ws)}"]
     return "\n".join(out) + "\n"
 
+HINDI = "[00:01.00]सड़क की पीली रोशनी\n[00:20.00]ਤੇਰੀ ਯਾਦ ਘੁੰਮਦੀ ਰਹਿੰਦੀ"
 SONGS = [
+    dict(id=4, trackName="Peeli Roshni", artistName="Paper Lanterns", albumName="", duration=40.0, instrumental=False, hasWordSync=False, syncedLyrics=HINDI, lyricsfile=None, plainLyrics=""),
     dict(id=1, trackName="Sodium", artistName="Paper Lanterns", albumName="Night Bus", duration=42.0, instrumental=False, hasWordSync=True, syncedLyrics=LRC, lyricsfile=words_file(), plainLyrics=""),
     dict(id=2, trackName="Sodium", artistName="Someone Else", albumName="", duration=300.0, instrumental=False, hasWordSync=False, syncedLyrics="[00:01.00]wrong song", lyricsfile=None, plainLyrics=""),
     dict(id=3, trackName="Quiet Room", artistName="Paper Lanterns", albumName="", duration=40.0, instrumental=True, hasWordSync=False, syncedLyrics=None, lyricsfile=None, plainLyrics=""),

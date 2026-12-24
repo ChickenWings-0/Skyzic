@@ -118,6 +118,8 @@ def ready():
 
 def finish():
     log = open(f"{RIG}/shell.log").read()
+    # Tests bring windows forward without a real click, which GNOME remarks on. Real clicks don't cause it.
+    log = "\n".join(l for l in log.splitlines() if "with a bad serial" not in l)
     bad = [l for l in log.splitlines() if ("skyzic" in l.lower() and any(w in l for w in ("Error", "error", "CRITICAL", "WARNING", "JS")))]
     check("nothing about Skyzic in the error log", not bad, " | ".join(bad[:4]))
     print(f"\n{len(passed)} passed, {len(failed)} failed")
