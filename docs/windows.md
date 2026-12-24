@@ -32,11 +32,14 @@ Skyzic then lives in the system tray. Click the icon or press `Ctrl+Alt+L` for t
 | `SettingsWindow.cs` | Settings |
 | `Store.cs`, `Logic.cs` | Saved files, and logic that's tested on any system |
 
-Lyrics, colors, choreography, sound analysis and all visuals are the same files Fedora uses.
+Lyrics, English letters for Hindi and Punjabi, colors, choreography, sound analysis and all visuals are the same files Fedora uses.
 
 ## Check these first
 
 - [ ] The show opens, fills the screen, takes the keyboard, and closes on any key
+- [ ] Keys `1`, `2` and `3` switch between Afterglow, Chrome and Eclipse, and a song without lyrics gets Pulse
+- [ ] The show runs at the monitor's full rate
+- [ ] Hindi and Punjabi lyrics show in English letters, and the setting turns that off
 - [ ] Lyrics are in time with Spotify, YouTube and the Apple Music app
 - [ ] Apple Music: are artist and album split correctly, and does it report its position?
 - [ ] Waves behind the taskbar: does it turn see-through on this Windows version?

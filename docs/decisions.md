@@ -7,6 +7,8 @@
 | Fedora with GNOME first, Windows later | It's the main desktop, and the easier of the two to change |
 | Two modes only: Stage and Wave Bar | The desktop lyrics block and live wallpaper were dropped |
 | All four styles ship, and each song gets one automatically | Different songs suit different looks. Any style can be pinned |
+| Velvet was replaced by Eclipse, and Pulse was rebuilt | Owner's choice: bolder looks, more motion, and no cloth |
+| Hindi and Punjabi are shown in English letters by default | Owner's choice. Our own code does it, so nothing is sent anywhere and Windows gets it too |
 | Sound analysis is our own code | One tested version for both systems, with no extra packages |
 | Stage visuals use web technology | The same visuals can run on Fedora and Windows |
 | Heavy work runs outside the GNOME extension | A crash can't freeze the desktop |
@@ -26,8 +28,8 @@
 | Risk | Effect | Plan |
 |---|---|---|
 | Bluetooth delay is reported as 0 | Lyrics and waves run early | Nudge keys, saved per audio device |
-| Stage may not reach a fast monitor's full rate | Less smooth than it could be | The web engine's 60 frame limit is turned off, but this still needs measuring on a real screen |
-| YouTube titles are messy, and other videos look like songs | Wrong lyrics | Clean titles, compare length, show only confident matches |
+| Stage is too heavy for slower graphics cards | Less smooth than it could be | It lowers its detail by itself. Eclipse and Pulse reach 240 frames a second on a fast card; slower ones are untested |
+| YouTube titles are messy, and other videos look like songs | Wrong lyrics | Try several readings of the title, compare length, show only confident matches |
 | Auto BPM reads half or double speed | Waves feel wrong | x2 and ÷2 correction, saved per song |
 | Browser sound may mix several tabs | Waves react to the wrong sound | Accept at first; note it in the settings |
 | New GNOME versions break extensions | Wave Bar stops working | Test every GNOME release before listing it as supported |

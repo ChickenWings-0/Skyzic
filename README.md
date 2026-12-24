@@ -5,12 +5,16 @@ Press a button while music is playing, and your screen becomes the song.
 | | |
 |---|---|
 | ![Afterglow](docs/images/afterglow.jpg) | ![Chrome](docs/images/chrome.jpg) |
-| ![Velvet](docs/images/velvet.jpg) | ![Pulse](docs/images/pulse.jpg) |
+| ![Eclipse](docs/images/eclipse.jpg) | ![Pulse](docs/images/pulse.jpg) |
 
 - **Stage** is a fullscreen lyric show, timed to the vocal and colored by the album cover. It starts when you press the button, or by itself after 5 idle minutes of music.
 - **Wave Bar** turns the black background of the GNOME top bar into waves that move with the music.
 
 ![Wave Bar patterns](docs/images/wave-bar.png)
+
+It can also show the current lyric line beside the clock, lighting up word by word. Turn that on in the settings.
+
+![A lyric line in the top bar](docs/images/bar-lyrics.png)
 
 Works with Spotify, YouTube, Apple Music on the web, and any other player that shows up in your system's media controls.
 
@@ -38,7 +42,7 @@ During the show:
 
 | Key | What it does |
 |---|---|
-| `1` `2` `3` | Afterglow, Chrome, Velvet |
+| `1` `2` `3` | Afterglow, Chrome, Eclipse |
 | `0` | Back to the style picked for the song |
 | `[` `]` | Lyrics earlier or later. Remembered for each speaker or headphone, and for each video |
 | Any other key, or the mouse | Close |
@@ -52,7 +56,8 @@ To find lyrics, Skyzic sends the song's title, artist, album and length to [lrcl
 ## Good to know
 
 - Stage is not a lock screen, and it never changes your lock settings.
-- Songs without synced lyrics get Pulse: the album cover on silk, floating over a record made of light.
+- Songs without synced lyrics get Pulse: the album cover becomes a record made of light, which bursts into new shapes when the music drops.
+- Hindi and Punjabi lyrics are shown in English letters, like "kyun nahi kehte ho". This happens on your computer, so some spellings may be a little off. You can turn it off in the settings.
 - There's a calm mode with less motion and no flashes. It also follows your system's reduced motion setting.
 - Lyrics belong to their owners. Skyzic doesn't include any; it looks them up and keeps them on your computer only.
 

@@ -8,19 +8,45 @@
 - **The title card:** song and artist appear like a film opening, then vanish.
 - **The voice:** each word ignites as it's sung and lights the haze around it. Held notes stretch and melt. Quiet lines sit small in the dark; loud ones run off the edges of the screen.
 - **The drop:** just before the chorus, everything cuts to black. Then it slams back huge, with the colors flipped.
-- **The breath:** between lines, the room fills with the cover's colors: curtains of light in Afterglow, drops of metal in Chrome, light moving over the cloth in Velvet.
-- **The end:** the last word fills the screen, then burns away, or melts in Chrome. On a skip, the old song fades into the new one.
+- **The breath:** between lines, the room fills with the cover's colors: curtains of light in Afterglow, drops of metal in Chrome, the black hole's burning ring in Eclipse.
+- **The end:** the last word fills the screen, then burns away, melts in Chrome, or falls into the black hole in Eclipse. On a skip, the old song fades into the new one.
 
 ## Styles
 
-Picked for each song, or pinned by the user. Fast lyrics lean towards Chrome and sparse ones towards Velvet; once a song has been heard, its tempo and loudness count too.
+Picked for each song, or pinned by the user. Fast lyrics lean towards Chrome and sparse ones towards Eclipse; once a song has been heard, its tempo and loudness count too.
 
 | Style | Look | Suits | Typeface |
 |---|---|---|---|
 | **Afterglow** (default) | Hot glowing letters, haze, film grain, wet black floor | Most songs | League Gothic |
 | **Chrome** | Liquid-metal letters that pool together from droplets | Rap, electronic | Dela Gothic One |
-| **Velvet** | Words as light falling across folds of heavy cloth | R&B, slow songs | Bodoni Moda Italic |
-| **Pulse** | The album cover on silk, floating over a record made of light | Songs with no lyrics | League Gothic |
+| **Eclipse** | A black hole wrapped in a wide ring of light. In the chorus, the ring frames huge words on pure black | R&B, slow songs | Inter Tight |
+| **Pulse** | The album cover as a record made of half a million points of light | Songs with no lyrics | League Gothic |
+
+## Pulse, shape by shape
+
+![Pulse's shapes](images/pulse-shapes.jpg)
+
+- **The start:** a galaxy swirls out of the dark and gathers into the record.
+- **The record:** bass runs outwards through its grooves, which hold the last two seconds of sound.
+- **The build:** the longer the music builds, or the quieter it gets, the looser the points become.
+- **The drop:** they burst, fold like smoke, and settle into mountains, a ringed planet, a galaxy or a tunnel. The next drop brings the record back.
+- Every move lands on a beat. If a song never drops, it still changes shape every 10 to 16 seconds.
+
+## Hindi and Punjabi in English letters
+
+On by default, in the show and in the top bar.
+
+| Written | Shown |
+|---|---|
+| क्यों नहीं कहते हो | kyun nahi kehte ho |
+| पार्टी में डांस करेंगे सारी रात बेबी | party mein dance karenge saari raat baby |
+| ਤੈਨੂੰ ਵੇਖ ਕੇ ਚੰਨ ਵੀ ਸ਼ਰਮਾ ਜਾਂਦਾ | tenu vekh ke chann vi sharma jaanda |
+
+- This changes the letters, not the language. Nothing is translated.
+- Spellings follow what people type. Common words come from a list in `core/latin-words.js`; the rest follow letter rules, so some may be a little off.
+- Each word is converted on its own, so the timing stays exact.
+- Urdu script and song titles stay as they are.
+- Marathi and Nepali use the same letters as Hindi, so they're converted too, with Hindi spellings.
 
 ## Design rules
 

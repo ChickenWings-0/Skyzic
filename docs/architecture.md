@@ -27,7 +27,7 @@ The extension starts the helper and Stage as separate programs. Stage does its o
 
 | Folder | Contents |
 |---|---|
-| `core/` | Shared logic with nothing system-specific: names, matching, lyrics, choreography, colors, sound analysis, wave shader |
+| `core/` | Shared logic with nothing system-specific: names, matching, lyrics, Hindi and Punjabi letters, choreography, colors, sound analysis, wave shader |
 | `stage/` | Shared pages: Stage (`index.html`) and Wave Bar (`bar.html`), styles and fonts |
 | `linux/` | Player tracking, sound capture, lyrics cache, the Stage window and the helper |
 | `extension/` | GNOME extension and its settings |
@@ -45,7 +45,9 @@ Players publish the song, its length and its position through MPRIS, the Linux m
 - **Line timing:** `syncedLyrics`, in LRC format.
 - **Word timing:** when `hasWordSync` is true, `lyricsfile` gives start and end times per word in milliseconds.
 - **Matching:** clean the title, then compare artist, title and length. Below a confidence threshold, show nothing.
-- **Storage:** a local cache on the user's computer only.
+- **Video titles:** YouTube titles carry labels, film names and several singers. `core/names.js` tries a few cleaned-up readings of a title. If none matches confidently, no lyrics are shown.
+- **Hindi and Punjabi:** `core/latin.js` rewrites each word in English letters without going online. It works on a copy, so the original lyrics stay in the cache.
+- **Storage:** a local cache on the user's computer only. A lookup that gets cut off is tried again; it isn't saved as "no lyrics".
 
 ## Sound
 
@@ -67,8 +69,10 @@ Each frame has four steps:
 
 1. **Emit:** draw what gives off light.
 2. **Glow:** blur that light at several widths.
-3. **Room:** light the haze, floor or cloth with it.
+3. **Room:** light the haze, floor or space with it.
 4. **Grade:** entrance, exposure, grain.
+
+**Eclipse** follows light rays as they bend around the black hole, in up to 120 steps for each pixel. **Pulse** draws about 518,000 points on the graphics card, and `core/build.js` decides when it bursts.
 
 A worker prepares each line's letters ahead of time, so new lines never cause a stutter. If frames take too long, Stage lowers its detail by itself.
 
@@ -82,6 +86,7 @@ Letters are stored as distance fields, which lets them melt, burn and stretch cl
 npm test                                            # core logic, in seconds
 tests/rig/run.sh tests/rig/stage.py                 # Stage in a real GNOME session
 tests/rig/run.sh tests/rig/wavebar.py               # Wave Bar
+tests/rig/run.sh tests/rig/barlyrics.py             # the lyric line, and English letters
 tests/rig/run.sh tests/rig/videos.py                # YouTube titles, several players, privacy
 tests/rig/run.sh tests/rig/idle.py                  # idle start and the settings window
 MONITORS="2560x1440@60 1920x1080@60" tests/rig/run.sh tests/rig/monitors.py
@@ -90,7 +95,7 @@ dotnet run --project windows/Skyzic.Tests           # Windows logic, on any syst
 
 The rig runs a hidden GNOME Shell with its own home folder, settings and sound server, a fake player, and a fake lyrics service with made-up words. It can't touch your desktop, speakers or headphones. It needs ImageMagick (`magick`) for its test cover.
 
-`tools/shoot.js` and `tools/shoot-bar.js` save exact moments as images. Run them through `tools/isolated.sh`.
+`tools/shoot.js` and `tools/shoot-bar.js` save exact moments as images. Run them through `tools/isolated.sh`. `tools/look.sh` plays the styles on your own screen and reports how smoothly they ran.
 
 ## What has been checked
 
@@ -106,7 +111,10 @@ On Fedora 45 with GNOME 51.2 on Wayland:
 | Hindi, Punjabi, Japanese and Arabic letters display properly | Yes, with made-up lines |
 | Ordinary videos get no lyrics | Yes, in the cases tested |
 | Time from shortcut to show | Under 1 second |
-| Cost of drawing a Stage frame at 2560x1440 | 1 to 2 ms on a fast graphics card |
+| Cost of drawing a Stage frame at 2560x1440 | 1 to 3 ms on a fast graphics card |
+| Eclipse and Pulse on a real 240 Hz screen at 2560x1440 | About 240 frames a second; the slowest frame took 5 to 10 ms |
+| Hindi and Punjabi in English letters | All 209 words in a private check list came out as expected |
+| The clock stays put while lyric lines change | Yes |
 | Wave Bar processor use | About 5% of one core, GNOME and helper together |
 | The bar, clock and menus work as before | Yes |
 | Turning it off, locking the screen or a crash restores the normal bar | Yes |
