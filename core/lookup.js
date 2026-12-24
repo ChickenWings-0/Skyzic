@@ -5,6 +5,8 @@ import { guesses } from './names.js';
 import { pick, explain } from './match.js';
 
 export const LRCLIB = 'https://lrclib.net/api';
+// Goes up when choosing between versions gets better, so lyrics saved before that are chosen again.
+export const RULES = 2;
 const query = o => Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
 // onMiss, if given, is told why nothing was found.
@@ -17,9 +19,16 @@ export async function lookup(song, get, api = LRCLIB, onMiss = null) {
         try {
             if (i === 0 && !song.browser && g.artist && song.duration)
                 add(await get(`${api}/get?${query({ artist_name: g.artist, track_name: g.title, album_name: song.album, duration: Math.round(song.duration) })}`));
+            // Even a perfect match is compared with the others: it may be the one with the wrong timing.
             const first = pick(song, list, [...seen.values()]);
-            if (!first?.found.hasWordSync)
+            try {
                 add(await get(`${api}/search?${query({ track_name: g.title, artist_name: g.artist })}`));
+            } catch (e) {
+                if (!first)
+                    throw e;
+                // Good enough for now, and checked again next time.
+                return { ...keep(first.found), unsure: true };
+            }
             const best = pick(song, list, [...seen.values()]);
             if (best)
                 return keep(best.found);
