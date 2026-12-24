@@ -44,6 +44,24 @@ Check("the same or an older version isn't", (await Ask("0.2.0.0", """{"tag_name"
 Check("no release, a busy GitHub and nonsense are explained", (await Ask("0.1.0", "{}", 404)).Message.StartsWith("No version") && (await Ask("0.1.0", "{}", 403)).Message.StartsWith("GitHub is busy")
     && (await Ask("0.1.0", "<html>")).Newer is null && (await Ask("0.1.0", "{}")).Newer is null && (await Ask("0.1.0", """{"tag_name":"banana"}""")).Newer is null && (await Ask("0.1.0", "", 500)).Message.StartsWith("Couldn't check"));
 
+var bytes = System.Text.Encoding.UTF8.GetBytes("pretend installer");
+var print = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
+string Release(string address, string digest) => "{'tag_name':'v0.9.0','assets':[{'name':'Skyzic-0.9.0-x64-portable.zip','browser_download_url':'x','digest':null},{'name':'SkyzicSetup-0.9.0-x64.exe','browser_download_url':'ADDRESS','digest':DIGEST}]}".Replace('\'', '"').Replace("ADDRESS", address).Replace("DIGEST", digest);
+const string Real = "https://github.com/ChickenWings-0/Skyzic/releases/download/v0.9.0/SkyzicSetup-0.9.0-x64.exe";
+Check("the installer is found with its fingerprint", (await Ask("0.2.0", Release(Real, $"\"sha256:{print}\""))).Installer == new Updates.Installer(Real, print));
+Check("a file from elsewhere or without a fingerprint isn't used", (await Ask("0.2.0", Release("https://example.com/SkyzicSetup.exe", $"\"sha256:{print}\""))) is { Newer: "0.9.0", Installer: null }
+    && (await Ask("0.2.0", Release(Real, "null"))) is { Newer: "0.9.0", Installer: null });
+var inbox = Directory.CreateTempSubdirectory("skyzic-update").FullName;
+async Task<string?> Fetch(string sha, int status = 200, bool cancel = false)
+{
+    try { return await Updates.DownloadAsync(new(Real, sha), inbox, new Progress<double>(), new CancellationToken(cancel), new FakeGitHub(status, "pretend installer")); }
+    catch (Exception e) when (e is InvalidDataException or HttpRequestException or OperationCanceledException) { return null; }
+}
+Check("the published installer is kept", await Fetch(print) is { } got && File.ReadAllText(got) == "pretend installer");
+Check("a changed, missing or cancelled download leaves nothing behind", await Fetch(new string('0', 64)) is null && !Directory.EnumerateFiles(inbox).Any()
+    && await Fetch(print, 404) is null && await Fetch(print, cancel: true) is null && !Directory.EnumerateFiles(inbox).Any());
+Directory.Delete(inbox, true);
+
 Check("shortcuts are read", Logic.ParseHotkey("Ctrl+Alt+L") == (3u, 'L') && Logic.ParseHotkey("ctrl + shift + F9") == (6u, 0x78u));
 Check("plain letters can't be shortcuts", Logic.ParseHotkey("L") is null && Logic.ParseHotkey("Shift+L") is null);
 Check("nonsense isn't a shortcut", Logic.ParseHotkey("Ctrl+Banana") is null && Logic.ParseHotkey("") is null && Logic.ParseHotkey("Ctrl") is null);

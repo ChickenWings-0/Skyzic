@@ -24,12 +24,77 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 
+; When Skyzic updates itself, it starts this and then closes. It's opened again at the end, even if something went wrong.
+[Code]
+var
+  Aside, Done: Boolean;
+
+function Updating: Boolean;
+begin
+  Result := ExpandConstant('{param:UPDATE|0}') = '1';
+end;
+
+function InitializeSetup: Boolean;
+var
+  I: Integer;
+begin
+  if Updating then
+    for I := 1 to 100 do
+      if CheckForMutexes('{#SetupSetting("AppMutex")}') then
+        Sleep(200);
+  Result := True;
+end;
+
+function Before: String;
+begin
+  Result := ExpandConstant('{app}') + '.old';
+end;
+
+// The version that's there now is set aside whole, and comes back if this one can't be installed.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  I: Integer;
+begin
+  Result := '';
+  if not FileExists(ExpandConstant('{app}\Skyzic.exe')) then
+    exit;
+  DelTree(Before, True, True, True);
+  for I := 1 to 40 do begin
+    Aside := RenameFile(ExpandConstant('{app}'), Before);
+    if Aside then
+      exit;
+    Sleep(250);
+  end;
+  Result := 'Skyzic is still in use. Close it, then try again.';
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    Done := True;
+end;
+
+procedure DeinitializeSetup;
+var
+  App, Words: String;
+  Code: Integer;
+begin
+  App := ExpandConstant('{param:DIR|{localappdata}\Programs\Skyzic}') + '\Skyzic.exe';
+  if Done then
+    Words := '--updated';
+  if Aside then
+    if Done then
+      DelTree(Before, True, True, True)
+    else begin
+      DelTree(ExpandConstant('{app}'), True, True, True);
+      RenameFile(Before, ExpandConstant('{app}'));
+    end;
+  if Updating and FileExists(App) then
+    Exec(App, Words, '', SW_SHOWNORMAL, ewNoWait, Code);
+end;
+
 [Files]
 Source: "{#Source}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
-
-; Files a new version no longer has shouldn't stay behind.
-[InstallDelete]
-Type: filesandordirs; Name: "{app}\web"
 
 [Icons]
 Name: "{autoprograms}\Skyzic"; Filename: "{app}\Skyzic.exe"

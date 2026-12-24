@@ -30,6 +30,8 @@ You need Windows 11, 64-bit. Windows 10 should work, but it hasn't been tested.
 
 There's also a portable zip that doesn't need installing.
 
+To update, right-click the Skyzic icon near the clock and choose **Check for updates**. If there's a newer version, Skyzic downloads it, installs it and starts again. The portable version is updated by hand.
+
 ## Install on Fedora
 
 You need GNOME 51.
@@ -65,7 +67,7 @@ Want it to stay open while you use the mouse or keyboard? Turn on **Stay open un
 
 ## Privacy
 
-To find lyrics, Skyzic sends the song's title, artist, album and length to [lrclib.net](https://lrclib.net). You can turn this off in the settings. On Windows, pressing **Check for updates** asks GitHub for the newest version; Skyzic never checks on its own. Sound is analyzed on your computer and is never saved or sent.
+To find lyrics, Skyzic sends the song's title, artist, album and length to [lrclib.net](https://lrclib.net). You can turn this off in the settings. On Windows, pressing **Check for updates** asks GitHub for the newest version, then downloads and installs it if there is one. Skyzic never checks on its own. Sound is analyzed on your computer and is never saved or sent.
 
 ## Good to know
 

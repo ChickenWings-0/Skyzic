@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -17,7 +18,8 @@ sealed class SettingsWindow : Window
     readonly System.Windows.Controls.TabControl tabs = new() { Margin = new Thickness(12) };
     readonly Button update = new() { Content = "Check for updates", Padding = new Thickness(14, 6, 14, 6) };
     TextBlock updateNote = new();
-    string? newer;
+    CancellationTokenSource? download;
+    bool byHand;
 
     public SettingsWindow(Settings settings, Action apply, Action<string> demo)
     {
@@ -80,26 +82,32 @@ sealed class SettingsWindow : Window
         update.ClearValue(System.Windows.Automation.AutomationProperties.NameProperty);
         update.Click += (_, _) =>
         {
-            if (newer is null)
-                CheckForUpdates();
-            else
+            if (download is not null)
+                download.Cancel();
+            else if (byHand)
                 Open(Updates.Page);
+            else
+                CheckForUpdates();
         };
 
         foreach (var (title, page) in new[] { ("Stage", stage), ("Wave Bar", wave), ("General", general) })
             tabs.Items.Add(new TabItem { Header = title, Content = new ScrollViewer { Content = page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
         Content = tabs;
+        Closed += (_, _) => download?.Cancel();
     }
 
     static Version Current => Updates.Trim(typeof(SettingsWindow).Assembly.GetName().Version!);
 
     static void Open(string address) => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(address) { UseShellExecute = true })?.Dispose();
 
-    /// <summary>Shows the General tab and asks GitHub if there's a newer version.</summary>
+    // Only what the installer put here can be replaced by it. The portable version is updated by hand.
+    static bool Installed => File.Exists(Path.Combine(AppContext.BaseDirectory, "unins000.exe"));
+
+    /// <summary>Shows the General tab, asks GitHub if there's a newer version, and installs it.</summary>
     public async void CheckForUpdates()
     {
         tabs.SelectedIndex = tabs.Items.Count - 1;
-        if (!update.IsEnabled)
+        if (!update.IsEnabled || download is not null)
             return;
         if (StorePackage.Here)
         {
@@ -110,9 +118,54 @@ sealed class SettingsWindow : Window
         updateNote.Text = "Checking\u2026";
         var result = await Updates.CheckAsync(Current);
         updateNote.Text = result.Message;
-        newer = result.Newer;
-        update.Content = newer is null ? "Check for updates" : $"Download {newer}";
         update.IsEnabled = true;
+        byHand = result.Newer is not null && (result.Installer is null || !Installed);
+        update.Content = byHand ? $"Download {result.Newer}" : "Check for updates";
+        if (result.Newer is not null && !byHand)
+            await InstallAsync(result.Newer, result.Installer!);
+    }
+
+    async Task InstallAsync(string version, Updates.Installer installer)
+    {
+        using var stop = download = new CancellationTokenSource();
+        update.Content = "Cancel";
+        void Say(double done) => updateNote.Text = $"Downloading version {version}: {done:P0}. Skyzic will restart by itself.";
+        Say(0);
+        try
+        {
+            var shown = 0;
+            var file = await Updates.DownloadAsync(installer, Path.Combine(Web.DataFolder, "update"), new Progress<double>(done =>
+            {
+                if (download is not null && (int)(done * 100) > shown)
+                    Say((shown = (int)(done * 100)) / 100.0);
+            }), stop.Token);
+            // Setup waits for Skyzic to close, replaces it, and starts it again, also if something goes wrong.
+            var setup = new System.Diagnostics.ProcessStartInfo(file) { UseShellExecute = false };
+            foreach (var word in new[] { "/SILENT", "/SUPPRESSMSGBOXES", "/NOCANCEL", "/NORESTART", "/SP-", "/UPDATE=1", $"/DIR={AppContext.BaseDirectory.TrimEnd('\\')}" })
+                setup.ArgumentList.Add(word);
+            System.Diagnostics.Process.Start(setup)?.Dispose();
+            System.Windows.Application.Current.Shutdown();
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        {
+            updateNote.Text = $"Stopped. You still have version {Current}.";
+            update.Content = "Check for updates";
+        }
+        catch (Exception x) when (x is System.Net.Http.HttpRequestException or OperationCanceledException or InvalidDataException or IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            updateNote.Text = x switch
+            {
+                InvalidDataException => "The download was damaged, so it wasn't installed. Try again, or get it from the website.",
+                System.ComponentModel.Win32Exception => "Windows didn't let the update start. You can install it by hand.",
+                _ => "Couldn't download the update. Try again later, or install it by hand.",
+            };
+            byHand = true;
+            update.Content = $"Download {version}";
+        }
+        finally
+        {
+            download = null;
+        }
     }
 
     static StackPanel Page() => new() { Margin = new Thickness(16, 12, 16, 16) };

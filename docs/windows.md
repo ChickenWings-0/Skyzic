@@ -29,7 +29,7 @@ For each release, raise `Version` in `Skyzic.csproj` and tag the release with th
 | `BarWindow.cs` | The waves; loads `stage/bar.html` |
 | `Guard.cs` | Gives the taskbar its normal background back if Skyzic crashes |
 | `SettingsWindow.cs` | Settings |
-| `Updates.cs` | The "Check for updates" button. It compares the app's version with the newest GitHub release and opens the download page |
+| `Updates.cs` | The "Check for updates" button. It compares the app's version with the newest GitHub release, downloads the installer and checks its SHA-256. The installer waits for Skyzic to close, sets the old version aside, and starts Skyzic again. If it fails, the old version comes back |
 | `Store.cs`, `Logic.cs` | Saved files, and logic that's tested on any system |
 | `StorePackage.cs`, `store/` | The Microsoft Store version, and what it does differently |
 | `installer/`, `build.ps1` | The installer, the portable zip and the Store package |
@@ -77,6 +77,7 @@ With a stand-in player on one 2560x1440, 144 Hz screen and an RTX 4070 laptop:
 - [ ] With TranslucentTB: the taskbar slides in over the waves cleanly, and they hide during fullscreen films and games
 - [ ] Clicks reach the taskbar through the waves
 - [ ] The strip hides during fullscreen games and films, and comes back after
+- [ ] "Check for updates" updates an installed copy and starts it again, and only offers a download in the portable version
 - [ ] With "Stay open until I press Esc" on, only Esc closes the show, also after an idle start
 - [ ] Idle start, that any key closes it, and that it stays away during games and films
 - [ ] Bluetooth headphones

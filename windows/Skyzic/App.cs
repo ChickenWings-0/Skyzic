@@ -83,8 +83,30 @@ sealed class App : System.Windows.Application
         sound.Heard += (samples, rate) => Dispatcher.BeginInvoke(() => SendSound(samples, rate));
         tick.Tick += (_, _) => OnTick();
         tick.Start();
+        CleanUp(e.Args.Contains("--updated"));
         Report();
         await media.StartAsync();
+    }
+
+    // The installer that brought this version isn't needed any more. It may still be closing.
+    async void CleanUp(bool updated)
+    {
+        if (updated)
+            tray.ShowBalloonTip(5000, "Skyzic", $"Updated to version {Updates.Trim(typeof(App).Assembly.GetName().Version!)}.", Forms.ToolTipIcon.Info);
+        var folder = Path.Combine(Web.DataFolder, "update");
+        for (var i = 0; i < 6 && Directory.Exists(folder); i++)
+        {
+            await Task.Delay(5000);
+            try
+            {
+                if (window is null)
+                    Directory.Delete(folder, true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Still in use. Try again in a moment, or at the next start.
+            }
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
