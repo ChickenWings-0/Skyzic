@@ -1,0 +1,28 @@
+/* The bar's own background steps aside only while waves are showing. */
+#panel.skyzic-waves,
+#panel.skyzic-waves:overview {
+  background-color: transparent;
+  background-gradient-direction: none;
+  box-shadow: none;
+}
+#panel.skyzic-waves .panel-button {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+}
+#panel.skyzic-waves .panel-button StIcon,
+#panel.skyzic-waves .system-status-icon {
+  icon-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.skyzic-lyric {
+  font-weight: bold;
+  margin: 0 0.5em;
+  max-width: 34em;
+}
+.skyzic-menu-note {
+  font-size: 0.9em;
+  padding: 0.2em 1.4em;
+}
+.skyzic-bpm-button {
+  padding: 0.25em 0.8em;
+  border-radius: 99px;
+  margin-left: 0.4em;
+}

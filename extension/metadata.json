@@ -1,0 +1,9 @@
+{
+  "uuid": "skyzic@chickenwings-0.github.io",
+  "name": "Skyzic",
+  "description": "Turns your screen into the song you're playing: a fullscreen lyric show at the press of a button, and music waves behind the top bar.",
+  "shell-version": ["51"],
+  "settings-schema": "org.gnome.shell.extensions.skyzic",
+  "url": "https://github.com/ChickenWings-0/Skyzic",
+  "version-name": "0.1.0"
+}

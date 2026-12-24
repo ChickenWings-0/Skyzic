@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.skyzic" path="/org/gnome/shell/extensions/skyzic/">
+    <key name="button-action" type="s"><choices><choice value="stage"/><choice value="wave"/></choices><default>'stage'</default><summary>What clicking the top bar icon does</summary></key>
+    <key name="shortcut-stage" type="as"><default>['&lt;Super&gt;&lt;Shift&gt;l']</default><summary>Start or close Stage</summary></key>
+    <key name="shortcut-wave" type="as"><default>['&lt;Super&gt;&lt;Shift&gt;k']</default><summary>Turn Wave Bar on or off</summary></key>
+    <key name="lyrics-online" type="b"><default>true</default><summary>Look up lyrics online</summary></key>
+
+    <key name="stage-idle" type="b"><default>true</default><summary>Start Stage when idle and music is playing</summary></key>
+    <key name="stage-idle-minutes" type="i"><range min="1" max="120"/><default>5</default><summary>Idle minutes before Stage starts</summary></key>
+    <key name="stage-monitors" type="s"><choices><choice value="primary"/><choice value="secondary"/><choice value="all"/></choices><default>'primary'</default><summary>Where Stage opens</summary></key>
+    <key name="stage-style" type="s"><choices><choice value="auto"/><choice value="afterglow"/><choice value="chrome"/><choice value="velvet"/></choices><default>'auto'</default><summary>Stage style</summary></key>
+    <key name="stage-calm" type="b"><default>false</default><summary>Less motion and no flashes</summary></key>
+
+    <key name="wave-enabled" type="b"><default>true</default><summary>Show waves behind the top bar</summary></key>
+    <key name="wave-pattern" type="s"><choices><choice value="smooth"/><choice value="liquid"/><choice value="ribbons"/><choice value="bars"/></choices><default>'smooth'</default><summary>Wave pattern</summary></key>
+    <key name="wave-transparency" type="i"><range min="0" max="100"/><default>35</default><summary>How see-through the bar is, in percent</summary></key>
+    <key name="wave-height" type="i"><range min="20" max="150"/><default>100</default><summary>Wave height, in percent</summary></key>
+    <key name="wave-strength" type="i"><range min="10" max="150"/><default>90</default><summary>Wave brightness, in percent</summary></key>
+    <key name="wave-bpm-mode" type="s"><choices><choice value="auto"/><choice value="custom"/></choices><default>'auto'</default><summary>Follow the song's tempo or a set one</summary></key>
+    <key name="wave-bpm" type="i"><range min="30" max="240"/><default>110</default><summary>Custom tempo</summary></key>
+    <key name="wave-react" type="s"><choices><choice value="bass"/><choice value="mix"/><choice value="tempo"/></choices><default>'mix'</default><summary>What the waves react to</summary></key>
+    <key name="wave-sensitivity" type="i"><range min="30" max="250"/><default>100</default><summary>Sensitivity, in percent</summary></key>
+    <key name="wave-color" type="s"><choices><choice value="album"/><choice value="accent"/><choice value="custom"/></choices><default>'album'</default><summary>Where wave colors come from</summary></key>
+    <key name="wave-color-one" type="s"><default>'#ff3d2e'</default><summary>First custom color</summary></key>
+    <key name="wave-color-two" type="s"><default>'#ffd9a0'</default><summary>Second custom color</summary></key>
+    <key name="wave-paused" type="s"><choices><choice value="flat"/><choice value="normal"/></choices><default>'normal'</default><summary>What the bar does when music pauses</summary></key>
+    <key name="wave-tint" type="i"><range min="0" max="100"/><default>35</default><summary>Shade behind the clock and icons, in percent</summary></key>
+    <key name="wave-lyrics" type="b"><default>false</default><summary>Show the current lyric line in the top bar</summary></key>
+    <key name="wave-fps" type="i"><range min="15" max="240"/><default>60</default><summary>Most frames drawn each second</summary></key>
+  </schema>
+</schemalist>
