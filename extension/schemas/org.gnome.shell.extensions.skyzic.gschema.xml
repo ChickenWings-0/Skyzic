@@ -5,11 +5,12 @@
     <key name="shortcut-stage" type="as"><default>['&lt;Super&gt;&lt;Shift&gt;l']</default><summary>Start or close Stage</summary></key>
     <key name="shortcut-wave" type="as"><default>['&lt;Super&gt;&lt;Shift&gt;k']</default><summary>Turn Wave Bar on or off</summary></key>
     <key name="lyrics-online" type="b"><default>true</default><summary>Look up lyrics online</summary></key>
+    <key name="lyrics-latin" type="b"><default>true</default><summary>Show Hindi and Punjabi in English letters</summary></key>
 
     <key name="stage-idle" type="b"><default>true</default><summary>Start Stage when idle and music is playing</summary></key>
     <key name="stage-idle-minutes" type="i"><range min="1" max="120"/><default>5</default><summary>Idle minutes before Stage starts</summary></key>
     <key name="stage-monitors" type="s"><choices><choice value="primary"/><choice value="secondary"/><choice value="all"/></choices><default>'primary'</default><summary>Where Stage opens</summary></key>
-    <key name="stage-style" type="s"><choices><choice value="auto"/><choice value="afterglow"/><choice value="chrome"/><choice value="velvet"/></choices><default>'auto'</default><summary>Stage style</summary></key>
+    <key name="stage-style" type="s"><choices><choice value="auto"/><choice value="afterglow"/><choice value="chrome"/><choice value="eclipse"/></choices><default>'auto'</default><summary>Stage style</summary></key>
     <key name="stage-calm" type="b"><default>false</default><summary>Less motion and no flashes</summary></key>
 
     <key name="wave-enabled" type="b"><default>true</default><summary>Show waves behind the top bar</summary></key>

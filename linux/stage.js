@@ -1,6 +1,6 @@
 #!/usr/bin/env -S gjs -m
 // The fullscreen show. Started by the extension, or by hand:
-//   gjs -m linux/stage.js [--monitors=DP-1,HDMI-1] [--idle] [--demo=afterglow|chrome|velvet|pulse] [--window]
+//   gjs -m linux/stage.js [--monitors=DP-1,HDMI-1] [--idle] [--demo=afterglow|chrome|eclipse|pulse] [--window]
 // For tests, --report=FILE (or SKYZIC_REPORT) keeps writing what the show is doing to a file.
 // While it runs, a line saying "leave" on standard input closes it gracefully.
 
@@ -107,7 +107,7 @@ class StageApp {
         if (message.type === 'ready') {
             entry.ready = true;
             const style = settings.get_string('stage-style');
-            this.#tell(entry, `skyzic.settings(${JSON.stringify({ style, calm: settings.get_boolean('stage-calm') })})`);
+            this.#tell(entry, `skyzic.settings(${JSON.stringify({ style, calm: settings.get_boolean('stage-calm'), latin: settings.get_boolean('lyrics-latin') })})`);
             if (this.sent)
                 this.#tell(entry, this.sent);
             if (this.tracker)
@@ -258,18 +258,12 @@ class StageApp {
     }
 
     #findOutput() {
-        try {
-            const p = Gio.Subprocess.new(['pactl', 'get-default-sink'], Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
-            p.communicate_utf8_async(null, null, (proc, res) => {
-                const name = proc.communicate_utf8_finish(res)[1]?.trim();
-                if (name && name !== this.delay.name) {
-                    this.delay.name = name;
-                    this.delay.device = library.deviceOffset(name);
-                }
-            });
-        } catch {
-            // Without it, timing just isn't remembered per output.
-        }
+        library.findOutput(name => {
+            if (name !== this.delay.name) {
+                this.delay.name = name;
+                this.delay.device = library.deviceOffset(name);
+            }
+        });
     }
 
     // A show that started by itself also ends by itself once the music does.

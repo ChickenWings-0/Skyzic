@@ -78,13 +78,16 @@ export default class SkyzicPreferences extends ExtensionPreferences {
         choice(start, 'stage-monitors', _('Show on'), [['primary', _('Main monitor')], ['secondary', _('Second monitor')], ['all', _('All monitors')]]);
 
         const look = group(stage, _('Look'));
-        choice(look, 'stage-style', _('Style'), [['auto', _('Pick for each song')], ['afterglow', 'Afterglow'], ['chrome', 'Chrome'], ['velvet', 'Velvet']],
+        choice(look, 'stage-style', _('Style'), [['auto', _('Pick for each song')], ['afterglow', 'Afterglow'], ['chrome', 'Chrome'], ['eclipse', 'Eclipse']],
             _('Songs without lyrics always use Pulse'));
         toggle(look, 'stage-calm', _('Calm mode'), _('Less movement, and no cuts to black'));
 
+        const words = group(stage, _('Lyrics'), _('For the show and the top bar'));
+        toggle(words, 'lyrics-latin', _('Show Hindi and Punjabi in English letters'), _('Converted automatically, so some spellings may be a little off.'));
+
         const preview = group(stage, _('Preview'), _('Plays a short made-up song. Press any key to close it.'));
         const buttons = new Gtk.Box({ spacing: 12, homogeneous: true });
-        for (const [id, name] of [['afterglow', 'Afterglow'], ['chrome', 'Chrome'], ['velvet', 'Velvet'], ['pulse', 'Pulse']]) {
+        for (const [id, name] of [['afterglow', 'Afterglow'], ['chrome', 'Chrome'], ['eclipse', 'Eclipse'], ['pulse', 'Pulse']]) {
             const b = new Gtk.Button({ label: name });
             b.connect('clicked', () => {
                 try {
@@ -100,7 +103,7 @@ export default class SkyzicPreferences extends ExtensionPreferences {
         const keys = group(stage, _('Keys during the show'));
         for (const [title, subtitle] of [
             ['[   ]', _('Move the lyrics earlier or later. Remembered for each speaker or headphone, and for each video.')],
-            ['1  2  3', _('Switch between Afterglow, Chrome and Velvet')],
+            ['1  2  3', _('Switch between Afterglow, Chrome and Eclipse')],
             ['0', _('Go back to the style picked for the song')],
             [_('Any other key'), _('Close the show')],
         ])
