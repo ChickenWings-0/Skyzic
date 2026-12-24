@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { cleanTitle, cleanArtist, mainArtist, guesses, fold } from '../core/names.js';
 import { similarity, pick, score } from '../core/match.js';
 import { parseLrc, parseLyricsFile, readLyrics, syllables, splitWords } from '../core/lyrics.js';
@@ -13,6 +16,14 @@ import { toLatin, linesToLatin } from '../core/latin.js';
 import { demos, demoLevels } from '../core/demo.js';
 
 const still = { bass: 0, mid: 0, high: 0, level: 0, beat: 0 };
+
+test('every script can be loaded', async () => {
+    const root = fileURLToPath(new URL('..', import.meta.url));
+    const files = ['core', 'stage', 'linux', 'extension', 'tools', 'tests'].flatMap(d => readdirSync(root + d, { recursive: true }).filter(f => f.endsWith('.js')).map(f => `${d}/${f}`));
+    assert.ok(files.includes('extension/prefs.js') && files.length > 30, `${files.length} files`);
+    const broken = await Promise.all(files.map(f => new Promise(done => execFile(process.execPath, ['--check', root + f], (e, _out, err) => done(e && `${f}: ${/\w*Error: .*/.exec(err)?.[0]}`)))));
+    assert.deepEqual(broken.filter(Boolean), []);
+});
 
 test('video titles lose their decorations', () => {
     for (const [raw, want] of [

@@ -47,7 +47,7 @@ check("completely", shell("ext.lyric.view.get_n_children()") == 0); p.say("play"
 shell("ext.settings.set_boolean('wave-lyrics', false)"); check("turning it off removes it", shell("ext.lyric === null && !Main.panel._centerBox.get_children().some(c => c.name === 'skyzicLyrics')"))
 
 prefs = "global.get_window_actors().map(a => a.meta_window).filter(w => w.get_wm_class() === 'org.gnome.Shell.Extensions')"
-shell("(ext.openPreferences(), 1)"); until("settings open", f"{prefs}.length", 10, want=1); time.sleep(1)
+shell("(ext.openPreferences(), 1)"); until("settings open", f"{prefs}.length", 10, want=1); time.sleep(1); check("without an error", settings_work())
 other = start(["gjs", "-m", f"{RIG}/home/.local/share/gnome-shell/extensions/{UUID}/linux/stage.js", "--window", "--demo=pulse"]); until("another window opens", "global.get_window_actors().length >= 2", 8)
 shell("(Main.activateWindow(global.get_window_actors().map(a => a.meta_window).find(w => w.get_wm_class() !== 'org.gnome.Shell.Extensions')), 1)"); until("and covers it", f"!{prefs}[0].has_focus()", 4)
 shell("(ext.openPreferences(), 1)"); until("choosing Settings again brings the same window forward", f"{prefs}.length === 1 && {prefs}[0].has_focus()", 4)

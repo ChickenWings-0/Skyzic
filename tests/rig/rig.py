@@ -108,6 +108,10 @@ def cpu(pid, seconds=3):
     a = used(); time.sleep(seconds)
     return (used() - a) / seconds * 100
 
+def settings_work():
+    """GNOME opens a window with an error in it when settings fail to load, so a window alone proves nothing."""
+    return "Failed to open preferences" not in open(f"{RIG}/stderr.log", errors="replace").read()
+
 def ready():
     until("GNOME Shell starts", lambda: shell("1") == 1, 20)
     until("the extension loads without errors", f"Main.extensionManager.lookup('{UUID}')?.state", 10, want=1)
@@ -121,6 +125,8 @@ def finish():
     # Tests bring windows forward without a real click, which GNOME remarks on. Real clicks don't cause it.
     log = "\n".join(l for l in log.splitlines() if "with a bad serial" not in l)
     bad = [l for l in log.splitlines() if ("skyzic" in l.lower() and any(w in l for w in ("Error", "error", "CRITICAL", "WARNING", "JS")))]
+    # Settings run in their own process, which reports here. GNOME shows a window even when they fail to load.
+    bad += [l for l in open(f"{RIG}/stderr.log", errors="replace").read().splitlines() if "JS ERROR" in l]
     check("nothing about Skyzic in the error log", not bad, " | ".join(bad[:4]))
     print(f"\n{len(passed)} passed, {len(failed)} failed")
     for f in failed:
