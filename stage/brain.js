@@ -41,8 +41,14 @@ const load = (tell, key) => new Promise(resolve => {
     tell({ type: 'load', key });
 });
 
-async function get(url) {
+async function get(url, again = true) {
     const answer = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(15000) });
+    // Asked to slow down? Wait as long as the server says, then try once more.
+    if (answer.status === 429 && again) {
+        const seconds = Math.min(20, Math.max(2, Number(answer.headers.get('Retry-After')) || 5));
+        await new Promise(done => setTimeout(done, seconds * 1000));
+        return get(url, false);
+    }
     if (answer.status === 404)
         return null;
     if (!answer.ok)
@@ -58,7 +64,7 @@ export async function findLyrics(song, tell, online) {
     if (!online)
         return [];
     try {
-        const found = await lookup(song, get);
+        const found = await lookup(song, url => get(url));
         tell({ type: 'save', key, value: { at: Date.now(), found } });
         return readLyrics(found);
     } catch {

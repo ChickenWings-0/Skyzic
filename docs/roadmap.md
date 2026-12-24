@@ -1,6 +1,6 @@
 # Roadmap
 
-**Current status:** the Fedora version is built and tested. The Windows version is written but has never been run.
+**Current status:** the Fedora version is built and tested. The Windows version runs on Windows 11, with some checks left.
 
 ## Done
 
@@ -11,13 +11,13 @@
 - [x] **Button, shortcuts and idle start,** on one or more monitors
 - [x] **Settings window** and one-command install
 - [x] **Automatic tests** in real, hidden GNOME sessions
-- [x] **Windows app written:** compiles for Intel/AMD and ARM
+- [x] **Windows app:** runs on Windows 11, hears only the music app, and has an installer
 
 ## Next
 
-1. **Windows.** Work through the checklist in [windows.md](windows.md).
+1. **Windows.** Finish the "still to check" list in [windows.md](windows.md), then publish the first download.
 2. **Live with it on Fedora.** Use it daily, and note anything that looks or feels off.
-3. **Windows: listen to one app only,** so calls don't move the waves.
+3. **Share the learning code.** `core/learn.js` was written for Windows; `linux/stage.js` still has its own copy.
 4. **Publish** to extensions.gnome.org.
 
 ## Not checked yet
@@ -26,4 +26,4 @@
 - YouTube videos whose title doesn't name the singer. They often get no lyrics, because Skyzic won't guess.
 - Slower graphics. Stage lowers its detail by itself when frames take too long, but it has only run on a fast card.
 - Lyric timing by ear, against a real voice through real headphones.
-- Anything on Windows.
+- What's left on Windows, listed in [windows.md](windows.md#still-to-check).

@@ -14,19 +14,22 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <NoWarn>$(NoWarn);WPF0001;WFO0003</NoWarn>
+    <ApplicationIcon>app.ico</ApplicationIcon>
     <Version>0.1.0</Version>
     <Authors>ChickenWings-0</Authors>
     <Copyright>ChickenWings-0</Copyright>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.*" />
-    <PackageReference Include="NAudio.Wasapi" Version="2.*" />
+    <Resource Include="app.ico" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.4.0" />
   </ItemGroup>
   <!-- The visuals and lyrics code are shared with Linux. -->
   <ItemGroup>
     <Content Include="..\..\core\**" LinkBase="web\core" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\stage\**" LinkBase="web\stage" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

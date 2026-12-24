@@ -21,6 +21,29 @@ Check("music apps aren't browsers", !Logic.IsBrowser("Spotify.exe") && !Logic.Is
 Check("Apple Music's joined field is split", Logic.SplitArtist("AppleInc.AppleMusicWin", "Paper Lanterns — Night Bus", "") == ("Paper Lanterns", "Night Bus"));
 Check("other players' artists are left alone", Logic.SplitArtist("Spotify.exe", "A — B", "C") == ("A — B", "C"));
 
+Check("chat and call tabs aren't music", new[] { "(22) WhatsApp", "WhatsApp", "\u200e(3) WhatsApp", "Meet - abc-defg-hij", "Google Meet", "(1) Discord | #general | Friends", "Standup | Microsoft Teams", "Zoom Meeting", "Telegram Web" }
+    .All(t => Logic.IsChat("Chrome", t, "")) && Logic.IsChat("MSEdge", "Anything", "web.whatsapp.com") && Logic.IsChat("MSEdge", "Anything", "https://meet.google.com/"));
+Check("chat apps aren't music", Logic.IsChat("5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App", "Voice message", "") && Logic.IsChat("com.squirrel.Discord.Discord", "x", ""));
+Check("songs that share a chat app's name still count", !Logic.IsChat("Chrome", "Discord", "The Living Tombstone") && !Logic.IsChat("Spotify.exe", "Telegram", "")
+    && !Logic.IsChat("Chrome", "Meet Me Halfway", "") && !Logic.IsChat("Chrome", "WhatsApp Status Song 2026 - YouTube", "") && !Logic.IsChat("Chrome", "Tum Hi Ho", "T-Series"));
+
+Check("a player's own process is found", Logic.MatchPlayer("Spotify.exe", "Spotify.exe", null) == 3 && Logic.MatchPlayer("MSEdge", "msedge.exe", null) == 3
+    && Logic.MatchPlayer("308046B0AF4A39CB", "firefox.exe", null) == 3 && Logic.MatchPlayer("Brave.UserData.Default", "brave.exe", null) > 0);
+Check("Store apps are found by their package", Logic.MatchPlayer("AppleInc.AppleMusicWin_nzyj5cx40ttqa!App", "AMPLibraryAgent.exe", "AppleInc.AppleMusicWin_nzyj5cx40ttqa") == 3);
+Check("other apps aren't mistaken for the player", Logic.MatchPlayer("MSEdge", "msedgewebview2.exe", null) == 0 && Logic.MatchPlayer("Spotify.exe", "Discord.exe", null) == 0
+    && Logic.MatchPlayer("Arc", "SearchHost.exe", null) == 0 && Logic.MatchPlayer("Spotify.exe", "", null) == 0);
+Check("a late song length counts, a growing live stream doesn't", Logic.LengthChanged(0, 213) && Logic.LengthChanged(180, 213) && !Logic.LengthChanged(213, 213.4) && !Logic.LengthChanged(213, 0) && !Logic.LengthChanged(5000, 5010));
+
+var screen = new System.Drawing.Rectangle(0, 0, 2560, 1440);
+Check("waves stay on screen when the taskbar slides away", Logic.KeepOn(screen, 0, 1438, 2560, 60) == (0, 1380) && Logic.KeepOn(screen, 0, -58, 2560, 60) == (0, 0)
+    && Logic.KeepOn(screen, 2558, 0, 60, 1440) == (2500, 0) && Logic.KeepOn(screen, 0, 1380, 2560, 60) == (0, 1380));
+
+async Task<Updates.Result> Ask(string have, string body, int status = 200) => await Updates.CheckAsync(Version.Parse(have), new FakeGitHub(status, body));
+Check("a newer version is offered", (await Ask("0.1.0.0", """{"tag_name":"v0.2.0"}""")).Newer == "0.2.0" && (await Ask("0.9.0", """{"tag_name":"0.10"}""")).Newer == "0.10.0");
+Check("the same or an older version isn't", (await Ask("0.2.0.0", """{"tag_name":"v0.2.0"}""")).Newer is null && (await Ask("0.3.0", """{"tag_name":"v0.2.0"}""")).Newer is null);
+Check("no release, a busy GitHub and nonsense are explained", (await Ask("0.1.0", "{}", 404)).Message.StartsWith("No version") && (await Ask("0.1.0", "{}", 403)).Message.StartsWith("GitHub is busy")
+    && (await Ask("0.1.0", "<html>")).Newer is null && (await Ask("0.1.0", "{}")).Newer is null && (await Ask("0.1.0", """{"tag_name":"banana"}""")).Newer is null && (await Ask("0.1.0", "", 500)).Message.StartsWith("Couldn't check"));
+
 Check("shortcuts are read", Logic.ParseHotkey("Ctrl+Alt+L") == (3u, 'L') && Logic.ParseHotkey("ctrl + shift + F9") == (6u, 0x78u));
 Check("plain letters can't be shortcuts", Logic.ParseHotkey("L") is null && Logic.ParseHotkey("Shift+L") is null);
 Check("nonsense isn't a shortcut", Logic.ParseHotkey("Ctrl+Banana") is null && Logic.ParseHotkey("") is null && Logic.ParseHotkey("Ctrl") is null);
@@ -52,3 +75,9 @@ Directory.Delete(folder, true);
 
 Console.WriteLine(failed == 0 ? "\nAll passed" : $"\n{failed} failed");
 return failed == 0 ? 0 : 1;
+
+sealed class FakeGitHub(int status, string body) : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken stop) =>
+        Task.FromResult(new HttpResponseMessage((System.Net.HttpStatusCode)status) { Content = new StringContent(body) });
+}

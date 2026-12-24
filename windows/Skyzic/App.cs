@@ -10,7 +10,8 @@ namespace Skyzic;
 /// <summary>Ties it together: tray icon, shortcuts, idle start, and passing songs and sound to the pages.</summary>
 sealed class App : System.Windows.Application
 {
-    static readonly string SettingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Skyzic", "settings.json");
+    static readonly string? TestHome = Environment.GetEnvironmentVariable("SKYZIC_HOME");
+    static readonly string SettingsPath = Path.Combine(TestHome ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Skyzic"), "settings.json");
     static readonly JsonSerializerOptions Camel = new(JsonSerializerDefaults.Web);
 
     readonly Settings settings = Settings.Load(SettingsPath);
@@ -19,20 +20,28 @@ sealed class App : System.Windows.Application
     readonly Store store = new(Path.Combine(Web.DataFolder, "library"));
     readonly List<StageWindow> stage = [];
     readonly DispatcherTimer tick = new() { Interval = TimeSpan.FromSeconds(1) };
+    readonly DispatcherTimer save = new() { Interval = TimeSpan.FromMilliseconds(500) };
     readonly Forms.NotifyIcon tray = new();
     HwndSource? keys;
     BarWindow? bar;
     SettingsWindow? window;
     Song? song;
     string? found;
-    bool hasLyrics, idleStarted, awake;
+    string boundKeys = "";
+    bool hasLyrics, idleStarted, awake, demo, autoStart;
+    int tempo, heard;
     double songDelay;
-    DateTime quietSince;
+    DateTime quietSince, openedAt;
 
     [STAThread]
-    static void Main()
+    static void Main(string[] args)
     {
-        using var only = new Mutex(true, "Skyzic.Running", out var first);
+        if (args is ["--guard", var parent])
+        {
+            Guard.Watch(parent);
+            return;
+        }
+        using var only = new Mutex(true, TestHome is null ? "Skyzic.Running" : "Skyzic.Testing", out var first);
         if (!first)
             return;
         new App { ShutdownMode = ShutdownMode.OnExplicitShutdown }.Run();
@@ -42,12 +51,14 @@ sealed class App : System.Windows.Application
     {
         base.OnStartup(e);
         ThemeMode = ThemeMode.System;
+        Directory.CreateDirectory(Web.DataFolder);
         DispatcherUnhandledException += (_, x) =>
         {
             File.AppendAllText(Path.Combine(Web.DataFolder, "errors.log"), $"{DateTime.Now:s} {x.Exception}\n");
             x.Handled = true;
         };
-        Directory.CreateDirectory(Web.DataFolder);
+        autoStart = settings.StartWithWindows;
+        save.Tick += (_, _) => Save();
         BuildTray();
         keys = new HwndSource(new HwndSourceParameters("Skyzic keys") { ParentWindow = new nint(-3) });
         keys.AddHook(OnMessage);
@@ -56,6 +67,7 @@ sealed class App : System.Windows.Application
         try
         {
             bar = new BarWindow(HearBar);
+            bar.SeenChanged += SendClock;
             await bar.OpenAsync();
         }
         catch (Exception x) when (x is Microsoft.Web.WebView2.Core.WebView2RuntimeNotFoundException)
@@ -69,11 +81,14 @@ sealed class App : System.Windows.Application
         sound.Heard += (samples, rate) => Dispatcher.BeginInvoke(() => SendSound(samples, rate));
         tick.Tick += (_, _) => OnTick();
         tick.Start();
+        Report();
         await media.StartAsync();
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        if (save.IsEnabled)
+            Save();
         CloseStage();
         bar?.Close();
         media.Dispose();
@@ -88,7 +103,8 @@ sealed class App : System.Windows.Application
     void BuildTray()
     {
         tray.Text = "Skyzic";
-        tray.Icon = DrawIcon();
+        using (var icon = GetResourceStream(new Uri("app.ico", UriKind.Relative))!.Stream)
+            tray.Icon = new System.Drawing.Icon(icon, Forms.SystemInformation.SmallIconSize);
         tray.Visible = true;
         tray.MouseClick += (_, e) =>
         {
@@ -96,6 +112,9 @@ sealed class App : System.Windows.Application
                 ToggleStage();
         };
         var menu = new Forms.ContextMenuStrip();
+        var now = new Forms.ToolStripMenuItem { Enabled = false };
+        menu.Items.Add(now);
+        menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Start the show", null, (_, _) => ToggleStage());
         var wave = new Forms.ToolStripMenuItem("Wave Bar") { Checked = settings.WaveEnabled };
         wave.Click += (_, _) => ToggleWave();
@@ -104,30 +123,37 @@ sealed class App : System.Windows.Application
         menu.Items.Add("Double the tempo", null, (_, _) => ScaleTempo(2));
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Settings", null, (_, _) => OpenSettings());
+        menu.Items.Add("Check for updates", null, (_, _) =>
+        {
+            OpenSettings();
+            window?.CheckForUpdates();
+        });
         menu.Items.Add("Quit", null, (_, _) => Shutdown());
-        menu.Opening += (_, _) => wave.Checked = settings.WaveEnabled;
+        menu.Opening += (_, _) =>
+        {
+            wave.Checked = settings.WaveEnabled;
+            now.Text = Describe().Replace("&", "&&");
+        };
         tray.ContextMenuStrip = menu;
     }
 
-    static System.Drawing.Icon DrawIcon()
+    string Describe()
     {
-        using var bitmap = new System.Drawing.Bitmap(32, 32);
-        using (var g = System.Drawing.Graphics.FromImage(bitmap))
-        {
-            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            using var pen = new System.Drawing.Pen(System.Drawing.Color.FromArgb(255, 90, 54), 4)
-            {
-                StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round,
-            };
-            int[] tall = [4, 9, 13, 7, 3];
-            for (var i = 0; i < tall.Length; i++)
-                g.DrawLine(pen, 4 + i * 6, 16 - tall[i], 4 + i * 6, 16 + tall[i]);
-        }
-        return System.Drawing.Icon.FromHandle(bitmap.GetHicon());
+        if (song is null)
+            return "Nothing playing";
+        var name = string.Join(" - ", new[] { song.Title, song.Artist }.Where(t => t.Length > 0));
+        if (name.Length > 60)
+            name = name[..59] + "\u2026";
+        var bpm = settings.WaveBpmMode == "custom" ? settings.WaveBpm : (int)Math.Round(tempo * store.Get(song.Id, "bpmScale", 1));
+        return bpm > 0 ? $"{name}  ({bpm} BPM)" : name;
     }
 
     void BindKeys()
     {
+        var wanted = $"{settings.Hotkey}|{settings.WaveHotkey}";
+        if (wanted == boundKeys)
+            return;
+        boundKeys = wanted;
         for (var id = 1; id <= 2; id++)
         {
             Native.UnregisterHotKey(keys!.Handle, id);
@@ -145,6 +171,15 @@ sealed class App : System.Windows.Application
             handled = true;
             if (w == 1)
                 ToggleStage();
+            else if (w == 3)
+                OpenDemo("eclipse");
+            else if (w == 4)
+                OpenSettings();
+            else if (w == 5)
+            {
+                OpenSettings();
+                window?.CheckForUpdates();
+            }
             else
                 ToggleWave();
         }
@@ -157,17 +192,31 @@ sealed class App : System.Windows.Application
         {
             window = new SettingsWindow(settings, Apply, OpenDemo);
             window.Closed += (_, _) => window = null;
+            if (Web.Offscreen)
+                (window.WindowStartupLocation, window.Left, window.ShowActivated) = (WindowStartupLocation.Manual, -30000, false);
             window.Show();
         }
-        window.Activate();
+        if (!Web.Offscreen)
+            window.Activate();
     }
 
     void Apply()
     {
-        settings.Save(SettingsPath);
+        // Sliders change many times a second, so save once they come to rest.
+        save.Stop();
+        save.Start();
         BindKeys();
         SendBarSettings();
-        AutoStart.Set(settings.StartWithWindows);
+        if (autoStart == settings.StartWithWindows)
+            return;
+        autoStart = settings.StartWithWindows;
+        AutoStart.Set(autoStart);
+    }
+
+    void Save()
+    {
+        save.Stop();
+        settings.Save(SettingsPath);
     }
 
     void ToggleWave()
@@ -178,6 +227,12 @@ sealed class App : System.Windows.Application
 
     void ScaleTempo(double factor)
     {
+        if (settings.WaveBpmMode == "custom")
+        {
+            settings.WaveBpm = Math.Clamp((int)Math.Round(settings.WaveBpm * factor), 30, 240);
+            Apply();
+            return;
+        }
         if (song is null)
             return;
         var scale = Math.Clamp(store.Get(song.Id, "bpmScale", 1) * factor, 0.25, 4);
@@ -189,13 +244,15 @@ sealed class App : System.Windows.Application
 
     void Change(Song? next)
     {
+        if (song?.Id != next?.Id)
+            tempo = 0;
         song = next;
         found = null;
         hasLyrics = false;
         songDelay = next is null ? 0 : store.Get(next.Id, "delay", 0);
         bar?.Run($"skyzicBar.song({JsonSerializer.Serialize(next, Camel)})");
         if (next is null)
-            stage.ForEach(w => w.Run("skyzic.nothing()"));
+            Show("skyzic.nothing()");
         else
             bar?.Run(FormattableString.Invariant($"skyzicBar.scale({store.Get(next.Id, "bpmScale", 1)})"));
         SendClock();
@@ -211,10 +268,14 @@ sealed class App : System.Windows.Application
                 Change(song);
                 break;
             case "song" when m.GetProperty("id").GetString() == song?.Id:
-                found = m.GetProperty("song").GetRawText();
+                // What an earlier play taught us about its loud and quiet parts.
+                found = $"Object.assign({m.GetProperty("song").GetRawText()}, {{ profile: {store.Read("profile:" + song!.Id) ?? "null"} }})";
                 hasLyrics = m.GetProperty("lyrics").GetBoolean();
-                stage.ForEach(w => w.Run($"skyzic.song({found})"));
+                Show($"skyzic.song({found})");
                 SendClock();
+                break;
+            case "tempo":
+                tempo = m.GetProperty("bpm").GetInt32();
                 break;
             case "load":
                 bar?.Run($"skyzicBar.loaded({JsonSerializer.Serialize(m.GetProperty("key").GetString())}, {store.Read(m.GetProperty("key").GetString()!) ?? "null"})");
@@ -235,11 +296,11 @@ sealed class App : System.Windows.Application
     void SendClock()
     {
         var (position, playing) = media.Clock();
-        var offset = -(songDelay + store.Get("output:" + sound.DeviceName, "delay", 0));
-        stage.ForEach(w => w.Run($"skyzic.clock({JsonSerializer.Serialize(new { position, playing, offset })})"));
+        var delay = store.Get("output:" + sound.DeviceName, "delay", 0);
+        Show($"skyzic.clock({JsonSerializer.Serialize(new { position, playing, offset = -(songDelay + delay), delay })})");
         bar?.Run(playing ? "skyzicBar.playing(true)" : "skyzicBar.playing(false)");
         bar?.Arrange(settings.WaveEnabled && (playing || settings.WavePaused == "flat" && song is not null) && stage.Count == 0, settings.WavePlace);
-        sound.Listen(playing && (settings.WaveEnabled || stage.Count > 0));
+        sound.Listen(playing && (bar?.Seen == true || stage.Count > 0 && !demo), song?.App);
         // Pressing the button is like watching a video: keep the screen awake while music plays.
         var stay = playing && stage.Count > 0 && !idleStarted;
         if (stay != awake)
@@ -251,14 +312,22 @@ sealed class App : System.Windows.Application
 
     void SendSound(string samples, int rate)
     {
+        heard++;
         var code = $"('{samples}', {rate})";
         if (stage.Count > 0)
-            stage.ForEach(w => w.Run("skyzic.sound" + code));
+            Show("skyzic.sound" + code);
         else
             bar?.Run("skyzicBar.sound" + code);
     }
 
     // ---- Stage ----
+
+    // A preview plays its own made-up song, so the real one mustn't reach it.
+    void Show(string code)
+    {
+        if (!demo)
+            stage.ForEach(w => w.Run(code));
+    }
 
     void ToggleStage()
     {
@@ -275,6 +344,8 @@ sealed class App : System.Windows.Application
         if (stage.Count > 0)
             return;
         idleStarted = idle;
+        openedAt = DateTime.UtcNow;
+        demo = query.Length > 0;
         quietSince = DateTime.MaxValue;
         var all = Forms.Screen.AllScreens;
         var main = Forms.Screen.PrimaryScreen ?? all[0];
@@ -286,7 +357,7 @@ sealed class App : System.Windows.Application
         };
         foreach (var screen in screens)
         {
-            var w = new StageWindow(screen, (from, m) => HearStage(from, m, query.Length > 0));
+            var w = new StageWindow(screen, HearStage);
             w.Closed += (_, _) =>
             {
                 stage.Remove(w);
@@ -298,23 +369,39 @@ sealed class App : System.Windows.Application
         await Task.WhenAll(stage.ToList().Select(w => w.OpenAsync(query)));
     }
 
-    void HearStage(StageWindow from, JsonElement m, bool demo)
+    void HearStage(StageWindow from, JsonElement m)
     {
         switch (m.GetProperty("type").GetString())
         {
             case "ready":
                 from.Run($"skyzic.settings({JsonSerializer.Serialize(new { style = settings.StageStyle, calm = settings.StageCalm, latin = settings.LatinLyrics })})");
-                if (!demo)
+                // While lyrics are still being looked up, say nothing yet.
+                if (!demo && (song is null || found is not null))
                     from.Run(found is null ? "skyzic.nothing()" : $"skyzic.song({found})");
                 SendClock();
                 break;
-            case "close" or "error":
+            case "close":
                 CloseStage();
                 break;
-            case "nudge" when song is not null:
+            case "error":
+                _ = CloseLaterAsync(m.GetProperty("message").GetString());
+                break;
+            case "learned":
+                store.Write("profile:" + m.GetProperty("id").GetString(), m.GetProperty("profile").GetRawText());
+                break;
+            case "nudge" when song is not null && !demo:
                 Nudge(m.GetProperty("by").GetDouble());
                 break;
         }
+    }
+
+    // Leave the message up long enough to be read.
+    async Task CloseLaterAsync(string? message)
+    {
+        File.AppendAllText(Path.Combine(Web.DataFolder, "errors.log"), $"{DateTime.Now:s} Stage: {message}\n");
+        var failed = stage.ToList();
+        await Task.Delay(6000);
+        failed.ForEach(w => w.Close());
     }
 
     void CloseStage()
@@ -343,6 +430,9 @@ sealed class App : System.Windows.Application
         var playing = media.Clock().Playing;
         if (stage.Count > 0)
         {
+            // Windows may not hand the keyboard to a show nobody asked for, so any key closes it from here instead.
+            if (idleStarted && DateTime.UtcNow - openedAt > TimeSpan.FromSeconds(3) && Native.IdleTime() < TimeSpan.FromSeconds(1) && !stage.Any(w => w.IsActive))
+                ToggleStage();
             // A show that started by itself also ends by itself once the music does.
             if (playing)
                 quietSince = DateTime.MaxValue;
@@ -356,5 +446,31 @@ sealed class App : System.Windows.Application
         if (settings.StageIdle && playing && song is not null && (!song.Browser || hasLyrics)
             && Native.IdleTime() >= TimeSpan.FromMinutes(settings.StageIdleMinutes) && !Native.ScreenIsBusy())
             _ = OpenStageAsync(true);
+    }
+
+    // For tests: with SKYZIC_REPORT set to a file, keep writing what the app is doing to it.
+    void Report()
+    {
+        if (Environment.GetEnvironmentVariable("SKYZIC_REPORT") is not { Length: > 0 } path)
+            return;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+        timer.Tick += async (_, _) =>
+        {
+            try
+            {
+                var pages = await Task.WhenAll(stage.Where(_ => stage.Count > 0).Select(w => w.StateAsync()));
+                var (position, playing) = media.Clock();
+                File.WriteAllText(path, $"{{\"app\":{JsonSerializer.Serialize(new
+                {
+                    song = song?.Title, song?.App, song?.Duration, position, playing, hasLyrics, tempo, hearing = sound.Hearing, heard,
+                    seen = bar?.Seen, place = bar?.Place, active = stage.Any(w => w.IsActive), menu = Describe(),
+                })},\"stage\":[{string.Join(',', pages)}],\"bar\":{(bar is null ? "null" : await bar.StateAsync())}}}");
+            }
+            catch (Exception)
+            {
+                // The page is closing.
+            }
+        };
+        timer.Start();
     }
 }

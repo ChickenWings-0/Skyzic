@@ -12,15 +12,21 @@ sealed class Media : IDisposable
     sealed class Entry(Session session)
     {
         public Session Session { get; } = session;
+        public string App { get; } = session.SourceAppUserModelId;
         public bool Playing;
+        /// <summary>A chat or a call, not music. Browsers count as one until their tab's name is known.</summary>
+        public bool Ignored;
+        public int Asked;
         public long StartedAt;
+        public Action Forget = () => { };
     }
 
     readonly object gate = new();
-    readonly Dictionary<string, Entry> entries = [];
+    List<Entry> entries = [];
     Manager? manager;
     Entry? current;
     string? key;
+    double length;
     int ticket;
 
     public event Action<Song?>? SongChanged;
@@ -55,6 +61,7 @@ sealed class Media : IDisposable
         }
     }
 
+    // A player that closes and reopens keeps its name but gets a new session, so the list is remade every time.
     void Scan()
     {
         IReadOnlyList<Session> sessions;
@@ -68,22 +75,96 @@ sealed class Media : IDisposable
         }
         lock (gate)
         {
-            var ids = sessions.Select(s => s.SourceAppUserModelId).ToHashSet();
-            foreach (var gone in entries.Keys.Where(k => !ids.Contains(k)).ToList())
-                entries.Remove(gone);
+            var old = entries;
+            entries = [];
             foreach (var session in sessions)
             {
-                if (entries.ContainsKey(session.SourceAppUserModelId))
-                    continue;
-                var entry = new Entry(session);
-                entries[session.SourceAppUserModelId] = entry;
-                session.PlaybackInfoChanged += (_, _) => Update(entry);
-                session.MediaPropertiesChanged += (_, _) => Choose(true);
-                session.TimelinePropertiesChanged += (_, _) => ClockChanged?.Invoke();
-                Update(entry);
+                try
+                {
+                    var entry = new Entry(session);
+                    entry.Playing = session.GetPlaybackInfo().PlaybackStatus == Status.Playing;
+                    entry.Ignored = old.FirstOrDefault(e => e.App == entry.App)?.Ignored ?? Logic.IsBrowser(entry.App);
+                    if (entry.Playing)
+                        entry.StartedAt = old.FirstOrDefault(e => e.App == entry.App && e.Playing)?.StartedAt ?? Environment.TickCount64;
+                    Follow(entry);
+                    entries.Add(entry);
+                }
+                catch (Exception)
+                {
+                    // It closed while we were looking.
+                }
             }
+            foreach (var entry in old)
+                entry.Forget();
+            if (current is not null)
+                current = entries.Where(e => e.App == current.App && !e.Ignored).OrderByDescending(e => e.Playing).FirstOrDefault();
+            entries.ForEach(e => _ = CheckAsync(e));
         }
-        Choose(false);
+        Choose(true);
+        ClockChanged?.Invoke();
+    }
+
+    // Chats and calls use the same media controls as music, and only their names give them away.
+    async Task CheckAsync(Entry entry)
+    {
+        var mine = Interlocked.Increment(ref entry.Asked);
+        var chat = false;
+        try
+        {
+            var info = await entry.Session.TryGetMediaPropertiesAsync();
+            chat = Logic.IsChat(entry.App, info?.Title ?? "", info?.Artist ?? "");
+        }
+        catch (Exception)
+        {
+            // It closed while we were looking, and the next scan drops it.
+        }
+        lock (gate)
+        {
+            if (mine != entry.Asked)
+                return;
+            entry.Ignored = chat;
+        }
+        Choose(true);
+        ClockChanged?.Invoke();
+    }
+
+    void Follow(Entry entry)
+    {
+        var session = entry.Session;
+        void Played(Session s, PlaybackInfoChangedEventArgs e) => Update(entry);
+        void Renamed(Session s, MediaPropertiesChangedEventArgs e) => _ = CheckAsync(entry);
+        void Moved(Session s, TimelinePropertiesChangedEventArgs e) => Move(entry);
+        session.PlaybackInfoChanged += Played;
+        session.MediaPropertiesChanged += Renamed;
+        session.TimelinePropertiesChanged += Moved;
+        entry.Forget = () =>
+        {
+            try
+            {
+                session.PlaybackInfoChanged -= Played;
+                session.MediaPropertiesChanged -= Renamed;
+                session.TimelinePropertiesChanged -= Moved;
+            }
+            catch (Exception)
+            {
+                // Already gone along with its player.
+            }
+        };
+    }
+
+    // Many players announce a song first and its length a moment later.
+    void Move(Entry entry)
+    {
+        try
+        {
+            if (entry == current && Logic.LengthChanged(length, entry.Session.GetTimelineProperties().EndTime.TotalSeconds))
+                Choose(true);
+        }
+        catch (Exception)
+        {
+            return;
+        }
+        ClockChanged?.Invoke();
     }
 
     void Update(Entry entry)
@@ -108,8 +189,9 @@ sealed class Media : IDisposable
         Entry? next;
         lock (gate)
         {
-            next = entries.Values.Where(e => e.Playing).OrderByDescending(e => e.StartedAt).FirstOrDefault()
-                ?? (current is not null && entries.ContainsValue(current) ? current : entries.Values.FirstOrDefault());
+            var music = entries.Where(e => !e.Ignored).ToList();
+            next = music.Where(e => e.Playing).OrderByDescending(e => e.StartedAt).FirstOrDefault()
+                ?? (current is not null && music.Contains(current) ? current : music.FirstOrDefault());
             if (next == current && !refresh)
                 return;
             current = next;
@@ -125,13 +207,13 @@ sealed class Media : IDisposable
             try
             {
                 var info = await entry.Session.TryGetMediaPropertiesAsync();
-                var app = entry.Session.SourceAppUserModelId;
-                if (!string.IsNullOrWhiteSpace(info?.Title))
+                if (!string.IsNullOrWhiteSpace(info?.Title) && !Logic.IsChat(entry.App, info.Title, info.Artist ?? ""))
                 {
-                    var (artist, album) = Logic.SplitArtist(app, info.Artist ?? "", info.AlbumTitle ?? "");
-                    var length = entry.Session.GetTimelineProperties().EndTime.TotalSeconds;
-                    song = new Song($"{app}|{artist}|{info.Title}|{Math.Round(length)}", info.Title, artist, album, length,
-                        Logic.IsBrowser(app), await CoverAsync(info.Thumbnail));
+                    var (artist, album) = Logic.SplitArtist(entry.App, info.Artist ?? "", info.AlbumTitle ?? "");
+                    var end = entry.Session.GetTimelineProperties().EndTime.TotalSeconds;
+                    // The length isn't part of the id: it's often corrected while the song is already playing.
+                    song = new Song($"{entry.App}|{artist}|{info.Title}", info.Title, artist, album, end,
+                        Logic.IsBrowser(entry.App), await CoverAsync(info.Thumbnail), entry.App);
                 }
             }
             catch (Exception)
@@ -139,12 +221,16 @@ sealed class Media : IDisposable
                 // Treated as nothing playing; the next change tries again.
             }
         }
-        if (mine != Volatile.Read(ref ticket))
-            return;
-        var now = $"{song?.Id}|{song?.Art?.Length}";
-        if (now == key)
-            return;
-        key = now;
+        lock (gate)
+        {
+            if (mine != ticket)
+                return;
+            length = song?.Duration ?? 0;
+            var now = $"{song?.Id}|{Math.Round(length)}|{song?.Art?.Length}";
+            if (now == key)
+                return;
+            key = now;
+        }
         SongChanged?.Invoke(song);
     }
 
@@ -173,6 +259,7 @@ sealed class Media : IDisposable
     {
         lock (gate)
         {
+            entries.ForEach(e => e.Forget());
             entries.Clear();
             current = null;
         }

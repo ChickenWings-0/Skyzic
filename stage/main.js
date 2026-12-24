@@ -1,7 +1,7 @@
 // The Stage page. The host window tells it what's playing; it tells the host when to close.
 //
 // Host -> page:  skyzic.song({...})  .nothing()  .clock({...})  .levels([...]) or .sound(base64, rate)  .leave()
-// Page -> host:  { type: 'ready' | 'close' | 'nudge' | 'style' | 'error', ... }
+// Page -> host:  { type: 'ready' | 'close' | 'nudge' | 'learned' | 'error', ... }
 
 import { Renderer } from './renderer.js';
 import { compose, pickStyle, titleCard } from '../core/compose.js';
@@ -9,6 +9,7 @@ import { paletteFromPixels, paletteFromSeed, seedOf } from '../core/palette.js';
 import { demos, demoLevels } from '../core/demo.js';
 import { Build, SHAPES, HEARD, RATE } from '../core/build.js';
 import { linesToLatin } from '../core/latin.js';
+import { Learner } from '../core/learn.js';
 import { Ear } from './brain.js';
 import afterglow from './styles/afterglow.js';
 import chrome from './styles/chrome.js';
@@ -74,6 +75,9 @@ class Stage {
         this.calmChoice = null;
         this.latin = true;
         this.drift = 0;
+        this.delay = 0;
+        this.late = [];
+        this.learner = null;
     }
 
     get calm() {
@@ -99,8 +103,26 @@ class Stage {
         return this.shown;
     }
 
+    // Hold sound back by the speaker's delay, so motion lands with what's heard.
+    hear(reading) {
+        const now = performance.now(), { bass, mid, high, level, beat } = reading;
+        this.late.push({ at: now + this.delay * 1000, levels: { bass, mid, high, level, beat } });
+        if (this.time.playing)
+            this.learner?.add(this.time.position + (now - this.time.at) / 1000, reading);
+    }
+
+    // Tell the host what was learned about the song that just ended.
+    learned() {
+        const { song } = this, profile = this.learner?.profile(song?.duration);
+        this.learner = null;
+        if (profile)
+            tell({ type: 'learned', id: song.id, profile });
+    }
+
     async setSong(song) {
         const ticket = this.ticket = (this.ticket ?? 0) + 1;
+        if (this.song && this.song.id !== song.id)
+            this.learned();
         const image = await loadImage(song.art);
         if (ticket !== this.ticket)
             return;
@@ -121,6 +143,8 @@ class Stage {
         this.song = song;
         this.idleSince = performance.now();
         this.demo = song.demo ?? null;
+        if (fresh)
+            this.learner = song.demo || song.idle ? null : new Learner();
         this.restage(fresh);
     }
 
@@ -170,6 +194,8 @@ class Stage {
             const opening = Math.max(0, 1.3 - (now - this.openedAt) / 1000);
             this.title = titleCard(this.show, t + opening, { stay: !!this.song.idle });
         }
+        while (this.late.length && this.late[0].at <= now)
+            this.levelsGoal = this.late.shift().levels;
         const k = this.demo ? 1 : 0.5;
         for (const key of Object.keys(still)) {
             const goal = this.time.playing ? this.levelsGoal[key] : 0;
@@ -207,6 +233,7 @@ async function start() {
         if (stage.leaving)
             return;
         stage.leaving = performance.now();
+        stage.learned();
         setTimeout(() => tell({ type: 'close' }), stage.calm ? 60 : 640);
     };
 
@@ -221,13 +248,14 @@ async function start() {
     window.skyzic = {
         song: s => stage.setSong(s),
         nothing: () => stage.setSong({ id: 'nothing', title: 'Play something', artist: 'Your screen will follow', duration: 0, lines: [], idle: true }),
-        clock: c => Object.assign(stage.time, c, { at: performance.now() }),
+        clock: ({ delay = 0, ...c }) => {
+            stage.delay = delay;
+            Object.assign(stage.time, c, { at: performance.now() });
+        },
         levels: ([bass, mid, high, level, beat]) => {
             stage.levelsGoal = { bass, mid, high, level, beat };
         },
-        sound: (samples, rate) => ear.hear(samples, rate, ({ bass, mid, high, level, beat }) => {
-            stage.levelsGoal = { bass, mid, high, level, beat };
-        }),
+        sound: (samples, rate) => ear.hear(samples, rate, r => stage.hear(r)),
         settings: s => {
             if ('style' in s)
                 stage.pinned = order.includes(s.style) ? s.style : null;

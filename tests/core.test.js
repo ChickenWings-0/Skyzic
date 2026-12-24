@@ -14,6 +14,7 @@ import { WaveMotion, UNIFORMS } from '../core/waves.js';
 import { Build, SHAPES, HEARD, RATE } from '../core/build.js';
 import { toLatin, linesToLatin } from '../core/latin.js';
 import { demos, demoLevels } from '../core/demo.js';
+import { Learner } from '../core/learn.js';
 
 const still = { bass: 0, mid: 0, high: 0, level: 0, beat: 0 };
 
@@ -528,4 +529,23 @@ test('a Hindi title still marks its chorus', () => {
     const lines = linesToLatin([say(1, 'सड़क सूनी'), say(20, 'पीली रोशनी'), say(40, 'पीली रोशनी'), say(60, 'पीली रोशनी')]);
     assert.ok(findChoruses(lines, 'पीली रोशनी').length > 0);
     assert.ok(findChoruses(lines, 'Peeli Roshni').length > 0);
+});
+
+test('the first play learns where a song is loud and quiet', () => {
+    const learner = new Learner();
+    for (let t = 0; t < 60; t += 1 / 60)
+        learner.add(t, { bass: t < 30 ? 0.1 : 0.9, level: t < 30 ? 0.1 : 0.9, beat: t % 0.5 < 1 / 60 ? 1 : 0, bpm: 120 });
+    const { energy, bpm } = learner.profile(60);
+    assert.equal(energy.length, 120);
+    assert.equal(bpm, 120);
+    assert.ok(energy[10] < 0.1 && energy[100] > 0.9);
+});
+
+test('a song that was mostly skipped teaches nothing', () => {
+    const learner = new Learner();
+    for (let t = 0; t < 20; t += 1 / 60)
+        learner.add(t, { bass: 0.5, level: 0.5, beat: 0, bpm: 0 });
+    learner.add(-1, { bass: 1, level: 1, beat: 1, bpm: 1 });
+    assert.equal(learner.profile(60), null);
+    assert.equal(learner.profile(0), null);
 });

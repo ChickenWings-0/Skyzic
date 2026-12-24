@@ -14,6 +14,10 @@ sealed class SettingsWindow : Window
 {
     readonly Settings s;
     readonly Action apply;
+    readonly System.Windows.Controls.TabControl tabs = new() { Margin = new Thickness(12) };
+    readonly Button update = new() { Content = "Check for updates", Padding = new Thickness(14, 6, 14, 6) };
+    TextBlock updateNote = new();
+    string? newer;
 
     public SettingsWindow(Settings settings, Action apply, Action<string> demo)
     {
@@ -43,8 +47,8 @@ sealed class SettingsWindow : Window
 
         var wave = Page();
         Check(wave, "Show waves on the taskbar", null, () => s.WaveEnabled, v => s.WaveEnabled = v);
-        Pick(wave, "Place", [("behind", "Behind a see-through taskbar"), ("strip", "Its own strip (hide the taskbar)")], () => s.WavePlace, v => s.WavePlace = v,
-            "If the taskbar stays solid, turn on \"Automatically hide the taskbar\" in Windows and choose the strip");
+        Pick(wave, "Place", [("auto", "Pick what works here"), ("behind", "Behind a see-through taskbar"), ("strip", "Its own strip")], () => s.WavePlace, v => s.WavePlace = v,
+            "Windows 11 may keep the taskbar solid unless TranslucentTB is running. The strip always works, and looks best with the taskbar set to hide.");
         Shortcut(wave, "Shortcut", "Turns Wave Bar on or off", () => s.WaveHotkey, v => s.WaveHotkey = v);
         Pick(wave, "Pattern", [("smooth", "Smooth waves"), ("liquid", "Liquid"), ("ribbons", "Ribbons"), ("bars", "Bars")], () => s.WavePattern, v => s.WavePattern = v);
         Slide(wave, "Transparency", 0, 100, "%", () => s.WaveTransparency, v => s.WaveTransparency = v);
@@ -68,20 +72,49 @@ sealed class SettingsWindow : Window
         Check(general, "Look up lyrics online", "Sends the song's title, artist, album and length to lrclib.net. Nothing else is sent, and sound never leaves this computer.",
             () => s.OnlineLyrics, v => s.OnlineLyrics = v);
 
-        var tabs = new System.Windows.Controls.TabControl { Margin = new Thickness(12) };
+        updateNote = Row(general, "Updates", $"You have version {Current}.", update)!;
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(updateNote, System.Windows.Automation.AutomationLiveSetting.Polite);
+        // The button's own words change, so don't give it a fixed name.
+        update.ClearValue(System.Windows.Automation.AutomationProperties.NameProperty);
+        update.Click += (_, _) =>
+        {
+            if (newer is null)
+                CheckForUpdates();
+            else
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Updates.Page) { UseShellExecute = true })?.Dispose();
+        };
+
         foreach (var (title, page) in new[] { ("Stage", stage), ("Wave Bar", wave), ("General", general) })
             tabs.Items.Add(new TabItem { Header = title, Content = new ScrollViewer { Content = page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
         Content = tabs;
     }
 
+    static Version Current => Updates.Trim(typeof(SettingsWindow).Assembly.GetName().Version!);
+
+    /// <summary>Shows the General tab and asks GitHub if there's a newer version.</summary>
+    public async void CheckForUpdates()
+    {
+        tabs.SelectedIndex = tabs.Items.Count - 1;
+        if (!update.IsEnabled)
+            return;
+        update.IsEnabled = false;
+        updateNote.Text = "Checking\u2026";
+        var result = await Updates.CheckAsync(Current);
+        updateNote.Text = result.Message;
+        newer = result.Newer;
+        update.Content = newer is null ? "Check for updates" : $"Download {newer}";
+        update.IsEnabled = true;
+    }
+
     static StackPanel Page() => new() { Margin = new Thickness(16, 12, 16, 16) };
 
-    static void Row(StackPanel page, string title, string? note, FrameworkElement control, bool below = false)
+    static TextBlock? Row(StackPanel page, string title, string? note, FrameworkElement control, bool below = false)
     {
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
         text.Children.Add(new TextBlock { Text = title, FontSize = 14 });
-        if (note is not null)
-            text.Children.Add(new TextBlock { Text = note, FontSize = 12, Opacity = 0.75, TextWrapping = TextWrapping.Wrap });
+        var small = note is null ? null : new TextBlock { Text = note, FontSize = 12, Opacity = 0.75, TextWrapping = TextWrapping.Wrap };
+        if (small is not null)
+            text.Children.Add(small);
         System.Windows.Automation.AutomationProperties.SetName(control, title);
         var row = new DockPanel { Margin = new Thickness(0, 0, 0, 18) };
         DockPanel.SetDock(control, below ? Dock.Bottom : Dock.Right);
@@ -89,6 +122,7 @@ sealed class SettingsWindow : Window
         row.Children.Add(control);
         row.Children.Add(text);
         page.Children.Add(row);
+        return small;
     }
 
     void Check(StackPanel page, string title, string? note, Func<bool> get, Action<bool> set)

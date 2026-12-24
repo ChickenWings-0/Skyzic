@@ -3,6 +3,7 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace Skyzic;
 
@@ -21,8 +22,8 @@ public sealed class Settings
     public bool StageCalm { get; set; }
 
     public bool WaveEnabled { get; set; } = true;
-    /// <summary>"behind" draws behind a see-through taskbar; "strip" is Skyzic's own strip, for a hidden taskbar.</summary>
-    public string WavePlace { get; set; } = "behind";
+    /// <summary>"behind" draws behind a see-through taskbar; "strip" is Skyzic's own strip; "auto" picks what works here.</summary>
+    public string WavePlace { get; set; } = "auto";
     public string WavePattern { get; set; } = "smooth";
     public int WaveTransparency { get; set; } = 35;
     public int WaveHeight { get; set; } = 100;
@@ -79,13 +80,34 @@ public sealed class Settings
     });
 }
 
-public sealed record Song(string Id, string Title, string Artist, string Album, double Duration, bool Browser, string? Art);
+public sealed record Song(string Id, string Title, string Artist, string Album, double Duration, bool Browser, string? Art, string App);
 
 public static class Logic
 {
     static readonly string[] Browsers = ["chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "arc", "zen", "308046B0AF4A39CB"];
 
     public static bool IsBrowser(string appId) => Browsers.Any(b => appId.Contains(b, StringComparison.OrdinalIgnoreCase));
+
+    static readonly string[] ChatApps = ["WhatsApp", "Discord", "MSTeams", "Teams.exe", "MicrosoftTeams", "Zoom.exe", "Telegram", "Slack", "Skype", "Signal.exe", "Messenger"];
+
+    static readonly Regex ChatSite = new(@"(^|[/.])(whatsapp\.com|meet\.google\.com|discord\.com|teams\.(microsoft|live|cloud\.microsoft)(\.com)?|zoom\.(us|com)|telegram\.org|messenger\.com|slack\.com|skype\.com)/?$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    // Tab names, such as "(22) WhatsApp", "Meet - abc-defg-hij" and "Discord | #general | Friends".
+    static readonly Regex ChatTab = new(@"^[^\p{L}\p{N}(]*(\(\d+\+?\))?[^\p{L}\p{N}(]*(whatsapp( web| business)?|(google )?meet( [-–:] .+)?|discord( \| .+)?|(.+ \| )?microsoft teams|zoom( meeting| workplace)?|telegram( web)?|messenger|.+ [-|] slack|skype)$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Is this a chat or a call, not music? Songs can be called "Messenger" or "Discord" too, so a browser tab's
+    /// name only counts when there's no artist. Some browsers give the site's address as the artist.
+    /// </summary>
+    public static bool IsChat(string appId, string title, string artist)
+    {
+        if (!IsBrowser(appId))
+            return ChatApps.Any(a => appId.Contains(a, StringComparison.OrdinalIgnoreCase));
+        artist = artist.Trim();
+        return ChatSite.IsMatch(artist) || artist.Length == 0 && ChatTab.IsMatch(title.Trim());
+    }
 
     /// <summary>Players report a position and when it was true. Work out where the song is now.</summary>
     public static double PositionNow(double reported, DateTimeOffset at, DateTimeOffset now, bool playing, double rate, double end)
@@ -104,6 +126,45 @@ public static class Logic
             ? (artist[..cut], string.IsNullOrEmpty(album) ? artist[(cut + 3)..] : album)
             : (artist, album);
     }
+
+    /// <summary>
+    /// How surely a process belongs to a player: 0 is not at all, 3 is certain. Store apps are known by their
+    /// package family, and everything else by its file name.
+    /// </summary>
+    public static int MatchPlayer(string appId, string process, string? family)
+    {
+        if (!string.IsNullOrEmpty(family) && appId.StartsWith(family + "!", StringComparison.OrdinalIgnoreCase))
+            return 3;
+        // Firefox names itself with a number.
+        var want = appId.Contains("308046B0AF4A39CB", StringComparison.OrdinalIgnoreCase) ? "firefox" : Tidy(appId);
+        var have = Tidy(process);
+        if (want.Length == 0 || have.Length == 0)
+            return 0;
+        if (want == have)
+            return 3;
+        // Many apps, Skyzic included, use pieces of Edge without being the browser.
+        if (have == "msedgewebview2")
+            return 0;
+        return want.Length > 3 && have.Contains(want) || have.Length > 3 && want.Contains(have) ? 1 : 0;
+    }
+
+    static string Tidy(string name)
+    {
+        if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            name = name[..^4];
+        return string.Concat(name.Where(char.IsAsciiLetterOrDigit)).ToLowerInvariant();
+    }
+
+    /// <summary>Is this a real correction to a song's length? Live streams grow forever, so very long ones don't count.</summary>
+    public static bool LengthChanged(double before, double after) => after > 0 && Math.Abs(after - before) >= 1 && !(before > 1200 && after > 1200);
+
+    /// <summary>Where a taskbar sits, or would sit if it hadn't slid off the screen's edge.</summary>
+    public static (int X, int Y) KeepOn(System.Drawing.Rectangle screen, int x, int y, int width, int height) =>
+        (Math.Max(screen.Left, Math.Min(x, screen.Right - width)), Math.Max(screen.Top, Math.Min(y, screen.Bottom - height)));
+
+    /// <summary>Windows' own desktop, Start and task view cover the screen without being a film or game.</summary>
+    public static bool IsShell(string windowClass) => windowClass is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Windows.UI.Core.CoreWindow"
+        or "XamlExplorerHostIslandWindow" or "MultitaskingViewFrame" or "ForegroundStaging";
 
     /// <summary>Mix any number of channels to one, as 16-bit samples in base64 for the web page.</summary>
     public static string Pack(ReadOnlySpan<float> samples, int channels)

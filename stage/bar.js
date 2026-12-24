@@ -1,7 +1,7 @@
 // The Wave Bar as a web page. Windows shows it behind the taskbar; tests use it to look at patterns.
 //
-// Host -> page:  skyzicBar.settings({...})  .song({...})  .playing(bool)  .sound(base64, rate)  .scale(x)
-// Page -> host:  { type: 'ready' | 'song' | 'load' | 'save', ... }
+// Host -> page:  skyzicBar.settings({...})  .song({...})  .playing(bool)  .sound(base64, rate)  .scale(x)  .seen(bool)
+// Page -> host:  { type: 'ready' | 'song' | 'tempo' | 'load' | 'save', ... }
 
 import { program } from './gl.js';
 import { Ear, findLyrics, findPalette, loaded } from './brain.js';
@@ -26,7 +26,7 @@ function tell(message) {
     window.chrome?.webview?.postMessage(text);
 }
 const state = {
-    playing: false, palette: null, tempo: 0, scale: 1, colors: { ...FALLBACK },
+    playing: false, seen: true, palette: null, tempo: 0, scale: 1, colors: { ...FALLBACK },
     settings: {
         enabled: true, pattern: 'smooth', transparency: 35, height: 100, strength: 90, tint: 35, react: 'mix', sensitivity: 100,
         bpmMode: 'auto', bpm: 110, color: 'album', colorOne: '#ff3d2e', colorTwo: '#ffd9a0', accent: null, paused: 'normal', fps: 60,
@@ -63,10 +63,17 @@ function draw() {
             Array.isArray(v) ? v.length === 2 ? gl.uniform2fv(at, v) : gl.uniform3fv(at, v) : gl.uniform1f(at, v);
     }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    frames++;
 }
 
-let last = 0, running = false;
+let last = 0, running = false, frames = 0;
 function loop(now) {
+    // Hidden bars cost nothing.
+    if (!state.seen) {
+        running = false;
+        last = 0;
+        return;
+    }
     const s = state.settings, every = 1000 / s.fps - 2;
     if (now - last < every) {
         requestAnimationFrame(loop);
@@ -94,7 +101,7 @@ function loop(now) {
 function wake() {
     const s = state.settings;
     canvas.classList.toggle('on', s.enabled && (state.playing || s.paused === 'flat'));
-    if (!running && s.enabled) {
+    if (!running && s.enabled && state.seen) {
         running = true;
         requestAnimationFrame(loop);
     }
@@ -103,8 +110,9 @@ function wake() {
 window.skyzicBar = {
     settings: s => (Object.assign(state.settings, s), wake()),
     async song(song) {
+        if (state.song?.id !== song?.id)
+            state.tempo = 0;
         state.song = song;
-        state.tempo = 0;
         if (!song) {
             state.palette = null;
             return;
@@ -123,14 +131,22 @@ window.skyzicBar = {
         state.playing = p;
         wake();
     },
+    seen: s => {
+        state.seen = s;
+        wake();
+    },
     scale: x => {
         state.scale = x;
     },
     sound: (samples, rate) => ear.hear(samples, rate, r => {
         Object.assign(motion.goal, { bass: r.bass, mid: r.mid, high: r.high, level: r.level, beat: r.beat });
+        if (r.bpm && Math.round(r.bpm) !== Math.round(state.tempo))
+            tell({ type: 'tempo', bpm: Math.round(r.bpm) });
         if (r.bpm)
             state.tempo = r.bpm;
     }),
+    // For tests.
+    state: () => ({ running, seen: state.seen, playing: state.playing, tempo: state.tempo, frames, level: motion.now.level, size: [canvas.width, canvas.height] }),
     // One exact picture, for tests.
     frame(width, height, settings, palette, moment) {
         Object.assign(state.settings, settings);

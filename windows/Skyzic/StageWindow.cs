@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using Brushes = System.Windows.Media.Brushes;
 using Screen = System.Windows.Forms.Screen;
@@ -14,7 +15,7 @@ sealed class StageWindow : Window
     readonly WebView2 view = new() { DefaultBackgroundColor = System.Drawing.Color.Black };
     readonly Screen screen;
     readonly Action<StageWindow, JsonElement> hear;
-    bool ready;
+    bool ready, closed;
 
     public StageWindow(Screen screen, Action<StageWindow, JsonElement> hear)
     {
@@ -25,6 +26,9 @@ sealed class StageWindow : Window
         ResizeMode = ResizeMode.NoResize;
         Topmost = true;
         ShowInTaskbar = false;
+        ShowActivated = !Web.Offscreen;
+        if (Web.Offscreen)
+            (WindowStartupLocation, Left, Top) = (WindowStartupLocation.Manual, -30000, 0);
         Background = Brushes.Black;
         Cursor = System.Windows.Input.Cursors.None;
         Content = view;
@@ -41,6 +45,11 @@ sealed class StageWindow : Window
     {
         // Real pixels, so it fits exactly on monitors with different scaling.
         var b = screen.Bounds;
+        if (Web.Offscreen)
+        {
+            Native.SetWindowPos(new WindowInteropHelper(this).Handle, 0, -30000, 0, b.Width, b.Height, Native.SwpNoActivate | Native.SwpShowWindow);
+            return;
+        }
         Native.SetWindowPos(new WindowInteropHelper(this).Handle, Native.TopMost, b.X, b.Y, b.Width, b.Height, Native.SwpShowWindow);
     }
 
@@ -49,14 +58,24 @@ sealed class StageWindow : Window
         Show();
         Place();
         await view.EnsureCoreWebView2Async(await Web.Environment_());
+        if (closed)
+            return;
         Web.Prepare(view.CoreWebView2, text =>
         {
             using var message = JsonDocument.Parse(text);
             ready |= message.RootElement.GetProperty("type").GetString() == "ready";
             hear(this, message.RootElement);
         });
-        view.CoreWebView2.ProcessFailed += (_, _) => Close();
+        view.CoreWebView2.ProcessFailed += (_, e) =>
+        {
+            // Without its page or the graphics card there is no picture. Anything else recovers by itself.
+            if (e.ProcessFailedKind is CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited
+                or CoreWebView2ProcessFailedKind.RenderProcessUnresponsive or CoreWebView2ProcessFailedKind.GpuProcessExited)
+                Dispatcher.BeginInvoke(Close);
+        };
         Web.Open(view.CoreWebView2, "index.html" + query);
+        if (Web.Offscreen)
+            return;
         Native.SetForegroundWindow(new WindowInteropHelper(this).Handle);
         Activate();
         view.Focus();
@@ -68,9 +87,13 @@ sealed class StageWindow : Window
             _ = view.CoreWebView2.ExecuteScriptAsync(code);
     }
 
+    /// <summary>What the page says it's doing, as JSON. For tests.</summary>
+    public Task<string> StateAsync() => ready ? view.CoreWebView2.ExecuteScriptAsync("skyzic.state()") : Task.FromResult("null");
+
     protected override void OnClosed(EventArgs e)
     {
         ready = false;
+        closed = true;
         view.Dispose();
         base.OnClosed(e);
     }

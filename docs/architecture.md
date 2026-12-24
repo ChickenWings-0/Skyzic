@@ -27,7 +27,7 @@ The extension starts the helper and Stage as separate programs. Stage does its o
 
 | Folder | Contents |
 |---|---|
-| `core/` | Shared logic with nothing system-specific: names, matching, lyrics, Hindi and Punjabi letters, choreography, colors, sound analysis, wave shader |
+| `core/` | Shared logic with nothing system-specific: names, matching, lyrics, Hindi and Punjabi letters, choreography, colors, sound analysis, song learning, wave shader |
 | `stage/` | Shared pages: Stage (`index.html`) and Wave Bar (`bar.html`), styles and fonts |
 | `linux/` | Player tracking, sound capture, lyrics cache, the Stage window and the helper |
 | `extension/` | GNOME extension and its settings |
@@ -51,7 +51,7 @@ Players publish the song, its length and its position through MPRIS, the Linux m
 
 ## Sound
 
-- PipeWire gives each app its own stream, so Skyzic listens to the music player only.
+- PipeWire gives each app its own stream, so Skyzic listens to the music player only. Windows 11 can do the same.
 - The stream is marked as a monitor. Without that, Bluetooth headphones could switch to call mode.
 - `core/analyzer.js` turns sound into bass, mids, highs, beat and tempo 60 times a second. Windows uses the same code.
 - The helper sends the extension a few numbers per frame, never raw audio. No audio is saved or uploaded.
@@ -119,4 +119,4 @@ On Fedora 45 with GNOME 51.2 on Wayland:
 | The bar, clock and menus work as before | Yes |
 | Turning it off, locking the screen or a crash restores the normal bar | Yes |
 
-What hasn't been checked is listed in the [roadmap](roadmap.md#not-checked-yet).
+Windows has [its own list](windows.md#checked-on-windows-11). What hasn't been checked is listed in the [roadmap](roadmap.md#not-checked-yet).

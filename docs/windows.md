@@ -1,6 +1,6 @@
 # Windows
 
-The app is written, compiles without warnings, and its Windows-independent logic is tested. **It has not been run on Windows yet.** Start here when continuing on a Windows PC.
+The app runs on Windows 11 (26H2, x64). Several things still need a person or other hardware to check; they're listed below.
 
 ## Build and run
 
@@ -12,13 +12,11 @@ cd Skyzic\windows\Skyzic
 dotnet run
 ```
 
-To make a copy that runs without the SDK:
-
-```powershell
-dotnet publish -c Release -r win-x64 --self-contained true -o ..\..\dist
-```
+To make the downloads, run `windows\build.ps1`. It puts a portable zip in `dist`, and an installer too if [Inno Setup 6 or newer](https://jrsoftware.org/isinfo.php) is installed or its `ISCC.exe` is passed with `-InnoSetup`. Neither needs the .NET SDK to run. Both include `THIRD-PARTY-NOTICES.txt`; update it when a bundled package changes.
 
 Skyzic then lives in the system tray. Click the icon or press `Ctrl+Alt+L` for the show, and `Ctrl+Alt+K` for the waves. (`Win+L` shortcuts are reserved by Windows.)
+
+For each release, raise `Version` in `Skyzic.csproj` and tag the release with the same number, such as `v0.2.0`. Otherwise "Check for updates" won't notice it.
 
 ## What does what
 
@@ -26,30 +24,74 @@ Skyzic then lives in the system tray. Click the icon or press `Ctrl+Alt+L` for t
 |---|---|
 | `App.cs` | Tray icon, shortcuts, idle start, passing songs and sound along |
 | `Media.cs` | What's playing, from Windows' media controls |
-| `Sound.cs` | Listens to what the speakers play |
+| `Sound.cs`, `AppSound.cs` | Listens to the music app, or to everything if it can't be singled out |
 | `StageWindow.cs` | The fullscreen show; loads `stage/index.html` |
 | `BarWindow.cs` | The waves; loads `stage/bar.html` |
+| `Guard.cs` | Gives the taskbar its normal background back if Skyzic crashes |
 | `SettingsWindow.cs` | Settings |
+| `Updates.cs` | The "Check for updates" button. It compares the app's version with the newest GitHub release and opens the download page |
 | `Store.cs`, `Logic.cs` | Saved files, and logic that's tested on any system |
+| `installer/`, `build.ps1` | The installer and the portable zip |
 
 Lyrics, English letters for Hindi and Punjabi, colors, choreography, sound analysis and all visuals are the same files Fedora uses.
 
-## Check these first
+Chats and calls (WhatsApp, Google Meet, Discord, Teams, Zoom, Telegram, Messenger, Slack, Skype) are ignored, both as apps and as browser tabs. Tabs are recognised by name, in `Logic.IsChat`.
 
-- [ ] The show opens, fills the screen, takes the keyboard, and closes on any key
-- [ ] Keys `1`, `2` and `3` switch between Afterglow, Chrome and Eclipse, and a song without lyrics gets Pulse
-- [ ] The show runs at the monitor's full rate
-- [ ] Hindi and Punjabi lyrics show in English letters, and the setting turns that off
-- [ ] Lyrics are in time with Spotify, YouTube and the Apple Music app
+## Where the waves go
+
+| Setting | What happens |
+|---|---|
+| Pick what works here (default) | Behind the taskbar on Windows 10, or when TranslucentTB is running. Otherwise the strip |
+| Behind a see-through taskbar | Always behind. If the taskbar is set to hide, the waves stay when it slides away. On Windows 11 the taskbar may stay solid and hide them |
+| Its own strip | A strip above the taskbar, or at the bottom edge if the taskbar is set to hide |
+
+Making the taskbar see-through uses an undocumented Windows feature. Tools like TranslucentTB do it on Windows 11 by putting code inside Explorer. Skyzic doesn't, because Windows updates keep breaking that.
+
+## Checked on Windows 11
+
+With a stand-in player on one 2560x1440, 144 Hz screen and an RTX 4070 laptop:
+
+| Claim | Result |
+|---|---|
+| The show fills the screen, takes the keyboard, and closes again | Yes |
+| Frame rate of Afterglow | 144 a second; the slowest frame took 8 ms |
+| Time from shortcut to song on screen | About 1.2 seconds |
+| Lyrics are found, kept, and follow the player's position | Yes |
+| A song without lyrics gets Pulse | Yes |
+| Style previews play while another song is on | Yes |
+| Only the music app is heard | Yes |
+| Tempo | Exact on a 120 BPM test loop |
+| A player that closes and reopens is followed again | Yes |
+| Waves in their own strip | Yes |
+| Hidden waves aren't drawn | Yes |
+| Install, run and uninstall | Yes |
+
+## Still to check
+
+- [ ] Lyrics are in time by ear with Spotify, YouTube and the Apple Music app
 - [ ] Apple Music: are artist and album split correctly, and does it report its position?
-- [ ] Waves behind the taskbar: does it turn see-through on this Windows version?
-- [ ] If not: hide the taskbar in Windows settings, choose "Its own strip", and check it reserves its space
-- [ ] Clicks still reach the taskbar, and the taskbar is normal again after quitting
+- [ ] Keys `1`, `2`, `3`, `0`, `[` and `]` during the show
+- [ ] Hindi and Punjabi lyrics show in English letters, and the setting turns that off
+- [ ] Without TranslucentTB: does the taskbar turn see-through, and is it normal again after quitting or a crash?
+- [ ] With TranslucentTB: the taskbar slides in over the waves cleanly, and they hide during fullscreen films and games
+- [ ] Clicks reach the taskbar through the waves
+- [ ] The strip hides during fullscreen games and films, and comes back after
+- [ ] Idle start, that any key closes it, and that it stays away during games and films
+- [ ] Bluetooth headphones
 - [ ] Two monitors with different scaling
-- [ ] Idle start, and that it stays away during games and films
+- [ ] Windows 10, and ARM
+
+## Testing without taking over the screen
+
+| Variable | What it does |
+|---|---|
+| `SKYZIC_HOME` | A folder to use instead of the real settings and lyrics |
+| `SKYZIC_REPORT` | A file that keeps being rewritten with what the app is doing |
+| `SKYZIC_OFFSCREEN=1` | Opens the show and settings outside the visible screen |
 
 ## Known differences from Fedora
 
-- Skyzic hears everything the PC plays, not just the music app, so a call can move the waves. Windows can capture a single app; that's the next improvement.
+- On Windows 10, Skyzic hears everything the PC plays, not just the music app, so a call can move the waves. Windows 11 can single out one app.
+- A browser counts as one app, so all of its tabs are heard together.
 - The current lyric line can't be shown in the taskbar.
-- Making the taskbar see-through uses an undocumented Windows feature. It works on Windows 10, but newer Windows 11 versions may ignore it. The strip is the fallback.
+- The waves are on the main monitor's taskbar only.

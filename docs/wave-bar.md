@@ -42,7 +42,6 @@ Music players don't report tempo, and Spotify closed its tempo data to new apps.
 
 ## Windows
 
-- The taskbar is made transparent and the waves sit behind it.
-- Auto-hide should stay off; with it on, the taskbar slides away.
+- Where the taskbar can be see-through, the waves sit behind it. If it's set to hide, they stay at the edge when it slides away, over other windows but letting clicks through.
 - Transparency relies on undocumented Windows features that updates have broken for similar tools.
-- **Fallback:** the user hides the taskbar, and Skyzic shows its own strip in that spot.
+- **Fallback:** Skyzic shows its own strip at the bottom edge. It looks best with the taskbar set to hide.

@@ -10,5 +10,6 @@
   <ItemGroup>
     <Compile Include="..\Skyzic\Logic.cs" />
     <Compile Include="..\Skyzic\Store.cs" />
+    <Compile Include="..\Skyzic\Updates.cs" />
   </ItemGroup>
 </Project>

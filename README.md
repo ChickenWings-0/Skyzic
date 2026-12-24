@@ -51,7 +51,7 @@ During the show:
 
 ## Privacy
 
-To find lyrics, Skyzic sends the song's title, artist, album and length to [lrclib.net](https://lrclib.net). You can turn this off in the settings. Sound is analyzed on your computer and is never saved or sent.
+To find lyrics, Skyzic sends the song's title, artist, album and length to [lrclib.net](https://lrclib.net). You can turn this off in the settings. On Windows, pressing **Check for updates** asks GitHub for the newest version; Skyzic never checks on its own. Sound is analyzed on your computer and is never saved or sent.
 
 ## Good to know
 
@@ -63,7 +63,15 @@ To find lyrics, Skyzic sends the song's title, artist, album and length to [lrcl
 
 ## Windows
 
-The Windows app is written and compiles, but hasn't been run on Windows yet. See [docs/windows.md](docs/windows.md).
+The Windows app works, but it's new and there's no download yet. To build it yourself, see [docs/windows.md](docs/windows.md).
+
+| Press | What happens |
+|---|---|
+| `Ctrl+Alt+L`, or click the tray icon | Start or close the show |
+| `Ctrl+Alt+K` | Turn the waves on or off |
+| Right-click the tray icon | Menu, tempo correction, settings and updates |
+
+The waves sit behind the taskbar where Windows lets it turn see-through, and in their own strip where it doesn't. Because the app isn't signed, Windows may show a "Windows protected your PC" warning the first time.
 
 ## More
 
