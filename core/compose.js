@@ -4,6 +4,7 @@
 // All times are in seconds, sizes in screen heights (a 16:9 screen is 1.78 wide).
 
 import { fold } from './names.js';
+import { toLatin } from './latin.js';
 import { seedOf } from './palette.js';
 
 // Chinese, Japanese and Korean characters are about twice as wide as Latin letters.
@@ -17,11 +18,12 @@ const MIN_BETWEEN_DROPS = 18;
 export const LIMITS = {
     afterglow: { quiet: 24, loud: 11, char: 0.050, widest: 1.94, end: 'burn' },
     chrome: { quiet: 13, loud: 9, char: 0.108, widest: 1.74, end: 'melt' },
-    velvet: { quiet: 22, loud: 12, char: 0.056, widest: 1.66, end: 'burn' },
+    // Quiet lines sit low, so the ring has the sky to itself.
+    eclipse: { quiet: 19, loud: 9, char: 0.082, widest: 1.22, tallest: 0.56, end: 'melt', y: -0.27, wander: 0.35 },
     pulse: { quiet: 24, loud: 11, char: 0.046, widest: 1.5, end: 'burn' },
 };
 
-// Fast lyrics suit metal, sparse ones suit cloth. A learned tempo and loudness refine the choice.
+// Fast lyrics suit metal, sparse ones suit open space. A learned tempo and loudness refine the choice.
 export function pickStyle(lines, profile = null) {
     if (!lines?.length)
         return 'pulse';
@@ -34,7 +36,7 @@ export function pickStyle(lines, profile = null) {
         heat += clamp((profile.punch - 0.5) * 1.2, -0.4, 0.5);
     if (heat >= 2.75)
         return 'chrome';
-    return heat <= 1.45 ? 'velvet' : 'afterglow';
+    return heat <= 1.45 ? 'eclipse' : 'afterglow';
 }
 
 // Lines that come back are the chorus. Returns [first, last] index pairs.
@@ -42,7 +44,8 @@ export function findChoruses(lines, title = '') {
     const text = lines.map(l => fold(l.text));
     const seen = new Map();
     text.forEach(t => seen.set(t, (seen.get(t) ?? 0) + 1));
-    const name = fold(title);
+    // The title may be in Hindi letters while the lines are in English ones.
+    const names = [...new Set([fold(title), fold(toLatin(title))])].filter(Boolean);
     const back = lines.map((l, i) => l.chorus ?? seen.get(text[i]) >= 2);
     const runs = [];
     for (let i = 0; i < lines.length; i++) {
@@ -51,7 +54,7 @@ export function findChoruses(lines, title = '') {
         let j = i;
         while (j + 1 < lines.length && back[j + 1] && lines[j + 1].start - lines[j].end < 6)
             j++;
-        const named = name && text.slice(i, j + 1).some(t => t.includes(name));
+        const named = names.some(name => text.slice(i, j + 1).some(t => t.includes(name)));
         const marked = lines.slice(i, j + 1).some(l => l.chorus);
         if (j > i || marked || (named && seen.get(text[i]) >= 3))
             runs.push([i, j]);
@@ -154,8 +157,8 @@ export function compose(song, rawLines, style = 'afterglow', profile = null) {
         // Quiet lines wander from side to side; loud ones take the middle.
         side = -side;
         const room = Math.max(0, 0.80 - width / 2);
-        const x = big ? 0 : side * room * (0.25 + 0.6 * random(i));
-        const y = big ? 0 : 0.03 + (random(i + 500) - 0.5) * 0.14;
+        const x = big ? 0 : side * room * (0.25 + 0.6 * random(i)) * (limits.wander ?? 1);
+        const y = big ? (flips.has(i) ? 0 : (limits.y ?? 0) * 0.8) : (limits.y ?? 0.03) + (random(i + 500) - 0.5) * 0.14 * (limits.wander ?? 1);
 
         const words = l.words.map((w, k) => ({
             text: w.text, at: w.start,
@@ -168,7 +171,7 @@ export function compose(song, rawLines, style = 'afterglow', profile = null) {
         return {
             text: l.text, rows: rows.map(r => r.map(() => words[n++])),
             width, x, y, justify: big && rows.length > 1, flip: flips.has(i), loud, power,
-            maxHeight: big ? 0.86 : 0.52,
+            maxHeight: big ? limits.tallest ?? 0.86 : 0.52,
             hold: held ? [last.at + 0.5, last.at + last.len] : null,
             sungTo: last.at + last.len, first: words[0].at,
         };
@@ -215,11 +218,11 @@ export function titleCard(show, at, { stay = false } = {}) {
     const sizes = rows.map(() => 1);
     if (show.artist) {
         rows.push(show.artist.split(/\s+/).slice(0, 8).map(t => word(t, 0.45, 0.16)));
-        sizes.push(0.42);
+        sizes.push(0.5);
     }
     return {
         title: true, text: show.title, rows, sizes, tracking: 0.12,
-        width: clamp(size * 0.047, 0.26, 1.25), x: 0, y: below ? -0.33 : 0, maxHeight: below ? 0.2 : 0.42,
+        width: clamp(size * 0.047, 0.26, 1.25), x: 0, y: below ? -0.33 : LIMITS[show.style]?.y ?? 0, maxHeight: below ? 0.2 : 0.42,
         from: at + 0.7, to: until, fade: 0.55, first: at + 1.0, sungTo: until, power: 0.3,
     };
 }
@@ -250,6 +253,9 @@ export function sample(show, t, levels, { calm = false, opened = 99, title = nul
             breath = ease(clamp((t - a) / rise)) * ease(clamp((b - t) / fall));
         }
     }
+    // How far into a chorus the camera is. It cuts in on the drop and drifts back out afterwards.
+    const lit = show.lines.findLast(l => l.flip && l.from <= t);
+    const swell = !lit ? 0 : t < lit.to ? 1 : ease(1 - clamp((t - lit.to) / 2.6));
     const out = line?.fade ? clamp((t - (line.to - line.fade)) / line.fade) : 0;
     const next = line?.flip ? show.lines[show.lines.indexOf(line) + 1] : null;
     return {
@@ -261,6 +267,7 @@ export function sample(show, t, levels, { calm = false, opened = 99, title = nul
             uBass: levels.bass, uMid: levels.mid, uHigh: levels.high, uLevel: levels.level,
             uFlip: line?.flip ? 1 : 0,
             uWall: line?.flip && !next?.flip ? 1 - out : 1,
+            uSwell: swell,
             uPunch: calm ? 0 : punch,
             uBlack: calm ? black * 0.6 : black,
             uHold: ease(span(t, line?.hold)),

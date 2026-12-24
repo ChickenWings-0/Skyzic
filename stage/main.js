@@ -10,10 +10,10 @@ import { demos, demoLevels } from '../core/demo.js';
 import { Ear } from './brain.js';
 import afterglow from './styles/afterglow.js';
 import chrome from './styles/chrome.js';
-import velvet from './styles/velvet.js';
+import eclipse from './styles/eclipse.js';
 import pulse from './styles/pulse.js';
 
-const styles = { afterglow, chrome, velvet, pulse };
+const styles = { afterglow, chrome, eclipse, pulse };
 const order = Object.keys(styles);
 const params = new URLSearchParams(location.search);
 const canvas = document.getElementById('stage');

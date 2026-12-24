@@ -33,18 +33,18 @@ export const demos = {
             line(21.6, [['molten', 2.4]]),
         ],
     },
-    velvet: {
-        title: 'Softer', artist: 'Skyzic Demo', duration: 32, bpm: 62,
+    eclipse: {
+        title: 'Long Orbit', artist: 'Skyzic Demo', duration: 32, bpm: 62,
         lines: [
-            line(5.2, [['closer', 0.8], ['than', 0.4], ['quiet', 1.0, 0.2]]),
-            line(8.0, [['the', 0.3], ['room', 0.6], ['leans', 0.8], ['in', 0.5, 0.2]]),
+            line(5.2, [['closer', 0.8], ['than', 0.4], ['gravity', 1.0, 0.2]]),
+            line(8.0, [['the', 0.3], ['dark', 0.6], ['leans', 0.8], ['in', 0.5, 0.2]]),
             line(10.8, [['nobody', 0.9], ['moves', 1.0, 0.9]]),
-            line(14.4, [['stay', 1.5, 0.1], ['soft', 2.2, 0.3]], { chorus: true }),
-            line(18.8, [['stay', 0.9], ['a', 0.3], ['little', 0.7], ['longer', 1.4, 0.2]], { chorus: true }),
-            line(25.0, [['softer', 2.6]]),
+            line(14.4, [['pull', 1.3, 0.1], ['me', 0.5], ['under', 1.8, 0.3]], { chorus: true }),
+            line(18.8, [['fall', 0.9], ['a', 0.3], ['little', 0.7], ['longer', 1.4, 0.2]], { chorus: true }),
+            line(25.0, [['under', 2.6]]),
         ],
     },
-    pulse: { title: 'No Words', artist: 'Skyzic Demo', duration: 30, bpm: 104, lines: [] },
+    pulse: { title: 'No Words', artist: 'Skyzic Demo', duration: 46, bpm: 104, art: 'art/demo.jpg', lines: [], breaks: [[6.2, 8.1], [16.8, 18.5], [24.6, 26.5], [35.2, 36.9]] },
 };
 
 // Stand-in sound levels, so the demos move without any music playing.
@@ -52,7 +52,7 @@ export function demoLevels(demo, t) {
     const beatLength = 60 / demo.bpm * (demo.bpm > 120 ? 2 : 1);
     const phase = t / beatLength % 1;
     const chorus = demo.lines.find(l => l.chorus)?.start ?? 0;
-    const quiet = t < 3 ? 0.3 : t < chorus - 0.7 ? 0.55 : t < chorus ? 0 : 1;
+    const quiet = t < 3 ? 0.3 : t < chorus - 0.7 ? 0.55 : t < chorus ? 0 : demo.breaks?.some(([a, b]) => t >= a && t < b) ? 0.22 : 1;
     const beat = Math.exp(-phase * 5) * quiet;
     const wave = (f, p) => 0.5 + 0.5 * Math.sin(t * f + p);
     return {
