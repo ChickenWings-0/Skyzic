@@ -31,7 +31,8 @@ For each release, raise `Version` in `Skyzic.csproj` and tag the release with th
 | `SettingsWindow.cs` | Settings |
 | `Updates.cs` | The "Check for updates" button. It compares the app's version with the newest GitHub release and opens the download page |
 | `Store.cs`, `Logic.cs` | Saved files, and logic that's tested on any system |
-| `installer/`, `build.ps1` | The installer and the portable zip |
+| `StorePackage.cs`, `store/` | The Microsoft Store version, and what it does differently |
+| `installer/`, `build.ps1` | The installer, the portable zip and the Store package |
 
 Lyrics, English letters for Hindi and Punjabi, colors, choreography, sound analysis and all visuals are the same files Fedora uses.
 
@@ -80,6 +81,7 @@ With a stand-in player on one 2560x1440, 144 Hz screen and an RTX 4070 laptop:
 - [ ] Bluetooth headphones
 - [ ] Two monitors with different scaling
 - [ ] Windows 10, and ARM
+- [ ] The Microsoft Store version on a real PC: it starts, hears music, saves settings, and starts with Windows
 
 ## Testing without taking over the screen
 

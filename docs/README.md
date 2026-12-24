@@ -9,6 +9,7 @@ Skyzic turns your screen into the song you're playing. One button starts a fulls
 | [wave-bar.md](wave-bar.md) | The music-reactive top bar: behavior and settings |
 | [architecture.md](architecture.md) | How it's built, and which facts have been checked |
 | [windows.md](windows.md) | The Windows app: how to build it, and what to check first |
+| [publishing.md](publishing.md) | Releases, the website and the Microsoft Store |
 | [roadmap.md](roadmap.md) | Build order, what counts as done, current status |
 | [decisions.md](decisions.md) | Choices made, open questions, risks |
 

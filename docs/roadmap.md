@@ -15,7 +15,7 @@
 
 ## Next
 
-1. **Windows.** Finish the "still to check" list in [windows.md](windows.md), then publish the first download.
+1. **Windows.** Finish the "still to check" list in [windows.md](windows.md), then publish the first download and the Store version. The steps are in [publishing.md](publishing.md).
 2. **Live with it on Fedora.** Use it daily, and note anything that looks or feels off.
 3. **Share the learning code.** `core/learn.js` was written for Windows; `linux/stage.js` still has its own copy.
 4. **Publish** to extensions.gnome.org.

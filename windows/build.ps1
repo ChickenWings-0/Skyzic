@@ -1,6 +1,7 @@
 # Builds the downloads for Windows into dist\: a portable zip, and the installer if Inno Setup 6 is available.
-# Usage: windows\build.ps1 [-InnoSetup path\to\ISCC.exe]
-param([string]$InnoSetup)
+# Usage: windows\build.ps1 [-InnoSetup path\to\ISCC.exe] [-Store]
+# -Store also makes the Microsoft Store package. Fill in windows\store\identity.json from Partner Center first.
+param([string]$InnoSetup, [switch]$Store)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $project = Join-Path $PSScriptRoot 'Skyzic\Skyzic.csproj'
@@ -25,5 +26,35 @@ if ($InnoSetup) {
     if ($LASTEXITCODE) { throw 'The installer could not be made.' }
 } else {
     Write-Warning 'Inno Setup 6 was not found, so no installer was made.'
+}
+if ($Store) {
+    $source = Join-Path $PSScriptRoot 'store'
+    $identity = Get-Content (Join-Path $source 'identity.json') -Raw | ConvertFrom-Json
+    if (-not ($identity.Name -and $identity.Publisher -and $identity.PublisherDisplayName)) { throw 'Fill in windows\store\identity.json first. The values are in Partner Center, under Product identity.' }
+    # Microsoft's packaging tools, from NuGet.
+    $tools = Join-Path $dist 'sdk'
+    if (-not (Test-Path "$tools\makeappx.exe")) {
+        New-Item -ItemType Directory -Force $tools | Out-Null
+        $sdk = '10.0.28000.3231'
+        Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/microsoft.windows.sdk.buildtools/$sdk/microsoft.windows.sdk.buildtools.$sdk.nupkg" -OutFile "$tools\sdk.zip" -UseBasicParsing
+        Expand-Archive "$tools\sdk.zip" "$tools\all" -Force
+        Copy-Item "$tools\all\bin\*\x64\*" $tools -Recurse -Force
+        Remove-Item "$tools\all", "$tools\sdk.zip" -Recurse -Force
+    }
+    $package = Join-Path $dist 'store'
+    if (Test-Path $package) { Remove-Item $package -Recurse -Force }
+    Copy-Item $app $package -Recurse
+    Copy-Item (Join-Path $source 'images') $package -Recurse
+    # The Store doesn't accept versions that start with 0, so 0.1.0 becomes 1.1.0.0 there.
+    $v = [version]$version
+    $text = (Get-Content (Join-Path $source 'AppxManifest.xml') -Raw).Replace('{Version}', "$($v.Major + 1).$($v.Minor).$($v.Build).0")
+    foreach ($word in 'Name', 'Publisher', 'PublisherDisplayName') { $text = $text.Replace("{$word}", [Security.SecurityElement]::Escape($identity.$word)) }
+    [IO.File]::WriteAllText("$package\AppxManifest.xml", $text)
+    & "$tools\makepri.exe" createconfig /cf "$dist\priconfig.xml" /dq en-US /o | Out-Null
+    & "$tools\makepri.exe" new /pr $package /cf "$dist\priconfig.xml" /mn "$package\AppxManifest.xml" /of "$package\resources.pri" /o | Out-Null
+    if ($LASTEXITCODE) { throw 'The pictures could not be indexed.' }
+    Remove-Item "$dist\priconfig.xml"
+    & "$tools\makeappx.exe" pack /d $package /p (Join-Path $dist "Skyzic-$version-x64.msix") /o | Select-Object -Last 2
+    if ($LASTEXITCODE) { throw 'The Store package could not be made.' }
 }
 Get-ChildItem $dist -File | ForEach-Object { '{0}  {1:n0} MB' -f $_.Name, ($_.Length / 1MB) }

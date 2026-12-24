@@ -48,7 +48,8 @@ sealed class SettingsWindow : Window
         var wave = Page();
         Check(wave, "Show waves on the taskbar", null, () => s.WaveEnabled, v => s.WaveEnabled = v);
         Pick(wave, "Place", [("auto", "Pick what works here"), ("behind", "Behind a see-through taskbar"), ("strip", "Its own strip")], () => s.WavePlace, v => s.WavePlace = v,
-            "Windows 11 may keep the taskbar solid unless TranslucentTB is running. The strip always works, and looks best with the taskbar set to hide.");
+            (StorePackage.Here ? "The taskbar stays solid unless TranslucentTB is running." : "Windows 11 may keep the taskbar solid unless TranslucentTB is running.")
+            + " The strip always works, and looks best with the taskbar set to hide.");
         Shortcut(wave, "Shortcut", "Turns Wave Bar on or off", () => s.WaveHotkey, v => s.WaveHotkey = v);
         Pick(wave, "Pattern", [("smooth", "Smooth waves"), ("liquid", "Liquid"), ("ribbons", "Ribbons"), ("bars", "Bars")], () => s.WavePattern, v => s.WavePattern = v);
         Slide(wave, "Transparency", 0, 100, "%", () => s.WaveTransparency, v => s.WaveTransparency = v);
@@ -72,7 +73,7 @@ sealed class SettingsWindow : Window
         Check(general, "Look up lyrics online", "Sends the song's title, artist, album and length to lrclib.net. Nothing else is sent, and sound never leaves this computer.",
             () => s.OnlineLyrics, v => s.OnlineLyrics = v);
 
-        updateNote = Row(general, "Updates", $"You have version {Current}.", update)!;
+        updateNote = Row(general, "Updates", StorePackage.Here ? "The Microsoft Store keeps Skyzic up to date." : $"You have version {Current}.", update)!;
         System.Windows.Automation.AutomationProperties.SetLiveSetting(updateNote, System.Windows.Automation.AutomationLiveSetting.Polite);
         // The button's own words change, so don't give it a fixed name.
         update.ClearValue(System.Windows.Automation.AutomationProperties.NameProperty);
@@ -81,7 +82,7 @@ sealed class SettingsWindow : Window
             if (newer is null)
                 CheckForUpdates();
             else
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Updates.Page) { UseShellExecute = true })?.Dispose();
+                Open(Updates.Page);
         };
 
         foreach (var (title, page) in new[] { ("Stage", stage), ("Wave Bar", wave), ("General", general) })
@@ -91,12 +92,19 @@ sealed class SettingsWindow : Window
 
     static Version Current => Updates.Trim(typeof(SettingsWindow).Assembly.GetName().Version!);
 
+    static void Open(string address) => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(address) { UseShellExecute = true })?.Dispose();
+
     /// <summary>Shows the General tab and asks GitHub if there's a newer version.</summary>
     public async void CheckForUpdates()
     {
         tabs.SelectedIndex = tabs.Items.Count - 1;
         if (!update.IsEnabled)
             return;
+        if (StorePackage.Here)
+        {
+            Open("ms-windows-store://downloadsandupdates");
+            return;
+        }
         update.IsEnabled = false;
         updateNote.Text = "Checking\u2026";
         var result = await Updates.CheckAsync(Current);

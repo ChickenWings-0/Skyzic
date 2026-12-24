@@ -113,7 +113,7 @@ sealed class BarWindow : Window
         helped = tools.Length > 0;
         foreach (var tool in tools)
             tool.Dispose();
-        var place = wanted != "auto" ? wanted : helped || Environment.OSVersion.Version.Build < 22000 ? "behind" : "strip";
+        var place = wanted != "auto" ? wanted : helped || !StorePackage.Here && Environment.OSVersion.Version.Build < 22000 ? "behind" : "strip";
         if (place == Place)
             return;
         Undock();
@@ -168,6 +168,9 @@ sealed class BarWindow : Window
 
     void Clear(nint taskbar, bool clear)
     {
+        // The Store doesn't allow undocumented ways of changing Windows.
+        if (StorePackage.Here)
+            return;
         if (helped || !clear && !cleared)
         {
             cleared &= !helped;

@@ -18,7 +18,8 @@
 | Stage opens on the main monitor | Owner's choice. Settings offer the second monitor or all of them |
 | Windows picks where the waves go: behind the taskbar if it can be see-through, otherwise a strip | Windows 11 may keep its taskbar solid |
 | Skyzic never puts code inside Explorer | It's how other tools clear the Windows 11 taskbar, and updates keep breaking it |
-| Windows downloads are unsigned at first | A certificate usually costs money. The README explains the warning |
+| Windows downloads are unsigned at first | A certificate usually costs money. The README and website explain the warning |
+| The Microsoft Store is the main way to get it on Windows | It's free, and its downloads show no warning |
 | License: GPL-3.0 | Anyone who builds on it has to keep it open |
 | ChickenWings-0 is the only credited author | Owner's rule. Fonts keep their own license files, as their licenses require |
 
