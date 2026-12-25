@@ -204,7 +204,7 @@ void main(){
   col += g5 * (.07 + .26 * haze) + g3 * .04;
   // the shock of a drop
   float r = length(p), front = uSince * 1.9;
-  col += mix(uKey, uAccent, .4) * exp(-pow((r - front) / (.02 + .05 * uSince), 2.)) * exp(-uSince * 3.4) * .5 * (1. - uCalm);
+  col += mix(uKey, uAccent, .4) * bump(r, front, .02 + .05 * uSince) * exp(-uSince * 3.4) * .5 * (1. - uCalm);
   col *= smoothstep(1.5, .40, length(p * vec2(.68, 1.)));
   o = vec4(col, 1.);
 }`,

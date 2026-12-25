@@ -21,23 +21,14 @@ export const LIMITS = {
     // Quiet lines sit low, so the ring has the sky to itself.
     eclipse: { quiet: 19, loud: 9, char: 0.082, widest: 1.22, tallest: 0.56, end: 'melt', y: -0.27, wander: 0.35 },
     pulse: { quiet: 24, loud: 11, char: 0.046, widest: 1.5, end: 'burn' },
+    // A page for every few words, cut hard on the beat.
+    riot: { quiet: 9, loud: 7, char: 0.2, widest: 1.3, end: 'melt', y: 0, wander: 0, shot: 3, lead: 0.05, faces: [0, 2, 0, 1, 0, 2, 0] },
+    // The words are on a video wall. The camera cuts to another seat for every line.
+    encore: { rows: 4, quiet: 16, loud: 15, char: 0.2, widest: 1.5, tallest: 0.62, end: 'melt', y: 0, wander: 0 },
+    darkroom: { rows: 5, quiet: 13, loud: 13, char: 0.12, widest: 1.4, end: 'melt', y: 0, wander: 0 },
+    helium: { quiet: 8, loud: 7, char: 0.2, widest: 1.5, end: 'melt', y: 0, wander: 0, shot: 3, lead: 0.12 },
+    overdrive: { rows: 4, quiet: 15, loud: 10, char: 0.082, widest: 1.42, tallest: 0.43, end: 'melt', y: 0.12, wander: 0.2 },
 };
-
-// Fast lyrics suit metal, sparse ones suit open space. A learned tempo and loudness refine the choice.
-export function pickStyle(lines, profile = null) {
-    if (!lines?.length)
-        return 'pulse';
-    const words = lines.reduce((a, l) => a + l.words.length, 0);
-    const sung = lines.reduce((a, l) => a + (l.end - l.start), 0) || 1;
-    let heat = words / sung;
-    if (profile?.bpm)
-        heat += clamp((profile.bpm - 105) / 60, -0.5, 0.6);
-    if (profile?.punch)
-        heat += clamp((profile.punch - 0.5) * 1.2, -0.4, 0.5);
-    if (heat >= 2.75)
-        return 'chrome';
-    return heat <= 1.45 ? 'eclipse' : 'afterglow';
-}
 
 // Lines that come back are the chorus. Returns [first, last] index pairs.
 export function findChoruses(lines, title = '') {
@@ -109,6 +100,28 @@ function joinShort(lines) {
     return out;
 }
 
+// Some looks show only a few words at a time. Cuts lines into short shots, none of them too quick to read.
+const SHOT = 0.42;
+function cutShots(lines, runs, most) {
+    const shots = [], first = [];
+    lines.forEach((l, i) => {
+        first.push(shots.length);
+        const groups = [[]];
+        l.words.forEach((w, k) => {
+            const g = groups.at(-1), next = l.words[k + 1];
+            g.push(w);
+            const long = g.reduce((a, x) => a + widthOf(x.text), 0) >= 11;
+            const enough = (next?.start ?? w.end) - g[0].start >= SHOT;
+            const left = next ? l.words.at(-1).end - next.start : 0;
+            if (next && enough && left >= SHOT * 0.8 && (g.length >= most || long || w.end - w.start > 0.42))
+                groups.push([]);
+        });
+        groups.forEach(g => shots.push({ ...l, words: g, text: g.map(w => w.text).join(' '), start: g[0].start, end: g.at(-1).end, from: i }));
+    });
+    first.push(shots.length);
+    return [shots, runs.map(([a, b]) => [first[a], first[b + 1] - 1])];
+}
+
 // Eclipse moves between two places: far outside the black hole, and in the middle of it. Most of the
 // song is spent inside. Returns { first, last, cut } for each visit, as line numbers.
 const OUTSIDE = 7, INSIDE = 16;
@@ -169,8 +182,10 @@ export function compose(song, rawLines, style = 'afterglow', profile = null) {
         x = Math.imul(x ^ x >>> 13, 0xC2B2AE35);
         return ((x ^ x >>> 16) >>> 0) / 4294967296;
     };
-    const lines = joinShort(rawLines ?? []);
-    const runs = findChoruses(lines, song.title);
+    let lines = joinShort(rawLines ?? []);
+    let runs = findChoruses(lines, song.title);
+    if (limits.shot)
+        [lines, runs] = cutShots(lines, runs, limits.shot);
     const inChorus = new Set();
     const flips = new Set();
     const drops = [];
@@ -207,7 +222,7 @@ export function compose(song, rawLines, style = 'afterglow', profile = null) {
         const shout = /[!]/.test(l.text) || (l.text.length > 3 && l.text === l.text.toUpperCase() && l.text !== l.text.toLowerCase());
         const power = clamp((loud ? 0.86 : 0.42) + (chars <= 12 ? 0.12 : 0) + (shout ? 0.12 : 0) + (energy(l.start) - 0.5) * 0.5, 0.25, 1);
         const big = power >= 0.8;
-        const rows = wrap(l.words, big ? Math.max(limits.loud, chars / 4) : limits.quiet);
+        const rows = wrap(l.words, big ? Math.max(limits.loud, chars / 4) : Math.max(limits.quiet, chars / (limits.rows ?? 99)));
         const longest = Math.max(...rows.map(r => r.reduce((a, w) => a + widthOf(w.text) + 1, -1)));
         const width = big
             ? Math.min(limits.widest, Math.max(1.05, longest * limits.char * 3.6))
@@ -229,8 +244,11 @@ export function compose(song, rawLines, style = 'afterglow', profile = null) {
         const held = l.exact && last.len > 1.3;
         return {
             text: l.text, rows: rows.map(r => r.map(() => words[n++])),
+            face: limits.faces ? Math.max(...l.words.map(w => widthOf(w.text))) > 9 ? 2 : limits.faces[Math.floor(random(i + 4900) * limits.faces.length)] : 0,
             width, x, y, justify: big && rows.length > 1, flip: flips.has(i), loud, power,
             maxHeight: big ? limits.tallest ?? 0.86 : 0.52,
+            dice: [random(i + 900), random(i + 1900), random(i + 2900), random((l.from ?? i) + 3900)],
+            chorus: inChorus.has(i), last: finale,
             hold: held ? [last.at + 0.5, last.at + last.len] : null,
             sungTo: last.at + last.len, first: words[0].at,
         };
@@ -238,7 +256,7 @@ export function compose(song, rawLines, style = 'afterglow', profile = null) {
 
     staged.forEach((l, i) => {
         const prev = staged[i - 1], next = staged[i + 1];
-        const lead = 0.30;
+        const lead = limits.lead ?? 0.30;
         l.from = Math.max(l.first - lead, prev ? (prev.to ?? 0) : 0, 0);
         const linger = l.loud ? 1.3 : 0.9;
         l.to = Math.min(l.sungTo + linger, next ? Math.max(next.first - lead, l.sungTo) : Infinity);

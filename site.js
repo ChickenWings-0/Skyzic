@@ -3,6 +3,7 @@
 import { program } from './stage/gl.js';
 import { DECLARATIONS, WaveMotion, hexColor } from './core/waves.js';
 import { demos, demoLevels } from './core/demo.js';
+import { STYLES } from './core/pick.js';
 
 const REPO = 'https://github.com/ChickenWings-0/Skyzic';
 // The app's address in the Microsoft Store, once it's published there.
@@ -80,13 +81,20 @@ function clip(id, label) {
     return video;
 }
 
-const looks = [
-    ['afterglow', 'Afterglow', 'Letters melt in warm light', 'The words Burn it slow, dark against orange light'],
-    ['chrome', 'Chrome', 'Liquid metal for loud songs', 'Lyrics made of liquid metal'],
-    ['eclipse', 'Eclipse', 'A black hole bends the words', 'The words The dark leans in, under a glowing black hole'],
-    ['pulse', 'Pulse', 'A record of light, for songs without lyrics', 'An album cover turned into a glowing record'],
-];
-$('#looks').append(...looks.map(([id, name, note, alt]) => {
+// What to say about each look, and what its clip shows.
+const looks = {
+    afterglow: ['Letters melt in warm light', 'The words Burn it slow, dark against orange light'],
+    chrome: ['Liquid metal for loud songs', 'Lyrics made of liquid metal'],
+    eclipse: ['A black hole bends the words', 'The words The dark leans in, under a glowing black hole'],
+    riot: ['Ripped posters for hard rap and punk', 'Rough black, white and red posters that cut from word to word, over a mouth full of teeth'],
+    overdrive: ['Neon words over a wet city street', 'A fast drive through a city at night, with the lyrics as neon signs'],
+    encore: ['Your song at a packed concert', 'A concert crowd in front of a huge screen that shows the lyrics'],
+    helium: ['Balloon letters for pop and parties', 'Shiny foil balloons that spell the lyrics, in a room full of balloons'],
+    darkroom: ['Photos in red light, for slow songs', 'Lyrics on photographs that hang from a wire in a red room'],
+    pulse: ['A record of light, for songs without lyrics', 'An album cover turned into a glowing record'],
+};
+$('#looks').append(...STYLES.map(({ id, name }) => {
+    const [note, alt] = looks[id];
     const look = make('button', { className: 'look' }, make('span', {}, clip(id, alt)), make('b', {}, name), note);
     look.dataset.play = id;
     return look;
@@ -102,7 +110,7 @@ function accompany(page) {
     const state = page.skyzic?.state();
     if (!state?.style || !state.position)
         return;
-    const file = `media/${state.style}.m4a`;
+    const file = `media/${Object.keys(demos).find(id => demos[id].title === state.song)}.m4a`;
     if (!sound.src.endsWith(file) || sound.muted !== silent) {
         if (!sound.src.endsWith(file))
             sound.src = file;

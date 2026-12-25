@@ -10,6 +10,8 @@ uniform vec4 uBox;      // line centre x,y and size w,h, in screen heights
 uniform vec2 uInk;      // half height of the lettering, and letter size (1 = the largest)
 uniform int uN;
 uniform vec4 uW[40];    // per word: start, length, power
+uniform vec4 uR[40];    // per word: middle and size, in screen heights from the middle of the line
+uniform vec4 uDice;     // four numbers from 0 to 1 that stay the same for a whole line
 uniform vec3 uKey, uAccent, uDeep;
 out vec4 o;
 
@@ -20,8 +22,13 @@ float noise(vec2 p){
   return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
 }
 const mat2 R2 = mat2(.8, .6, -.6, .8);
-float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++){ s += a * noise(p); p = R2 * p * 2.03 + 7.1; a *= .5; } return s; }
-float fbm3(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 3; i++){ s += a * noise(p); p = R2 * p * 2.03 + 7.1; a *= .5; } return s; }
+// uMelt is never negative. The compiler can't know that, so it keeps these loops short instead of spelling them out,
+// and looks are ready much sooner.
+float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 5 + int(uMelt < -9.); i++){ s += a * noise(p); p = R2 * p * 2.03 + 7.1; a *= .5; } return s; }
+float fbm3(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 3 + int(uMelt < -9.); i++){ s += a * noise(p); p = R2 * p * 2.03 + 7.1; a *= .5; } return s; }
+
+// A smooth bump at x = at, about w wide.
+float bump(float x, float at, float w){ x = (x - at) / w; return exp(-x * x); }
 
 struct Ink { float d; float soft; float age; float len; float power; float u; };
 Ink ink(vec2 p){
@@ -37,6 +44,12 @@ Ink ink(vec2 p){
   // Lyrics light up from left to right. Title words come in whole.
   k.u = uTitle > .5 ? 0. : s.b;
   return k;
+}
+// One word on its own, so it can move without the others. q is measured from the middle of the line.
+float word(int i, vec2 q){
+  vec4 r = uR[i]; vec2 h = r.zw * .5 + .010 * uInk.y, c = r.xy + clamp(q - r.xy, -h, h);
+  vec2 uv = c / uBox.zw + .5; uv.y = 1. - uv.y;
+  return textureLod(uLine, clamp(uv, .002, .998), 0.).r * uBox.z + length(q - c);
 }
 vec2 screen(){ return (gl_FragCoord.xy - .5 * uRes) / uRes.y; }
 
