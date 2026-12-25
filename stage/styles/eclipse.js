@@ -63,7 +63,7 @@ vec4 disk(vec3 q, vec3 v){
   vec3 c = mix(uAccent * .9, uKey * 1.25, smoothstep(.34, .92, heat * (.62 + .5 * n)));
   c = mix(c, uDeep * 1.3 + uAccent * .25, smoothstep(.36, .20, heat) * .62);
   // each beat runs outwards through the gas
-  float wave = exp(-pow((r - INNER - fract(uT * .37) * 9.) / .9, 2.)) * uBass;
+  float wave = bump(r, INNER + fract(uT * .37) * 9., .9) * uBass;
   float power = (.34 + 1.9 * pow(heat, mix(2.6, 2., uSwell))) * mix(1., .34, uSwell) * beam * (.75 + .45 * uLevel + .55 * uBeat + 1.1 * wave + 2.2 * uPunch);
   return vec4(c * body * power, body * .82);
 }
@@ -161,7 +161,7 @@ void main(){
   // a drop sends a wave through space itself
   vec2 d = p - hole(); float r = length(d);
   float since = uPunch > .002 ? -log(uPunch) / 3.2 : 9., front = since * 1.5;
-  float ripple = exp(-pow((r - front) / .07, 2.)) * exp(-since * 1.6) * uFlip;
+  float ripple = bump(r, front, .07) * exp(-since * 1.6) * uFlip;
   vec2 q = uv - d / (r + .01) * ripple * .035 * vec2(uRes.y / uRes.x, 1.);
   vec4 e = texture(uE, q); vec3 col = e.rgb;
   vec3 g3 = texture(uG3, uv).rgb, g5 = texture(uG5, uv).rgb;

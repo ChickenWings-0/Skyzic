@@ -4,12 +4,13 @@ Press a button while music is playing, and your screen becomes the song.
 
 **[Website and downloads](https://chickenwings-0.github.io/Skyzic/)**
 
-| | |
-|---|---|
-| ![Afterglow](docs/images/afterglow.jpg) | ![Chrome](docs/images/chrome.jpg) |
-| ![Eclipse](docs/images/eclipse.jpg) | ![Pulse](docs/images/pulse.jpg) |
+| | | |
+|---|---|---|
+| ![Riot](docs/images/riot.jpg) | ![Overdrive](docs/images/overdrive.jpg) | ![Encore](docs/images/encore.jpg) |
+| ![Afterglow](docs/images/afterglow.jpg) | ![Chrome](docs/images/chrome.jpg) | ![Eclipse](docs/images/eclipse.jpg) |
+| ![Helium](docs/images/helium.jpg) | ![Darkroom](docs/images/darkroom.jpg) | ![Pulse](docs/images/pulse.jpg) |
 
-- **Stage** is a fullscreen lyric show, timed to the vocal and colored by the album cover. It starts when you press the button, or by itself after 5 idle minutes of music.
+- **Stage** is a fullscreen lyric show, timed to the vocal and colored by the album cover. It has nine looks, and picks one that suits the song. It starts when you press the button, or by itself after 5 idle minutes of music.
 - **Wave Bar** turns the black background of the GNOME top bar into waves that move with the music.
 
 ![Wave Bar patterns](docs/images/wave-bar.png)
@@ -56,8 +57,8 @@ During the show:
 
 | Key | What it does |
 |---|---|
-| `1` `2` `3` | Afterglow, Chrome, Eclipse |
-| `0` | Back to the style picked for the song |
+| `1` to `9` | Afterglow, Chrome, Eclipse, Riot, Overdrive, Encore, Helium, Darkroom, Pulse |
+| `0` | Back to the look picked for the song |
 | `[` `]` | Lyrics earlier or later. Remembered for each speaker or headphone, and for each video |
 | `Esc`, any other key, or the mouse | Close |
 
@@ -72,6 +73,7 @@ To find lyrics, Skyzic sends the song's title, artist, album and length to [lrcl
 ## Good to know
 
 - Stage is not a lock screen, and it never changes your lock settings.
+- Skyzic picks a look by what the words are about, how fast they come, and the album cover. You can also set one look for every song in the settings.
 - Songs without synced lyrics get Pulse: the album cover becomes a record made of light, which bursts into new shapes when the music drops.
 - Hindi, Punjabi and Urdu lyrics are shown in English letters, like "kyun nahi kehte ho". This happens on your computer, so some spellings may be a little off. You can turn it off in the settings.
 - There's a calm mode with less motion and no flashes. It also follows your system's reduced motion setting.

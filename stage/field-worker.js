@@ -5,19 +5,30 @@
 //   G  index of the word this pixel belongs to
 //   B  position along that word, 0..1 in reading order
 //   A  a smoothed copy of R, for rounded surfaces
+// Blown-up letters only need two: R, and how far they bulge, see puff.js.
+
+import { puff } from './puff.js';
 
 const INF = 1e20;
 
-export function buildField({ alpha, boxes, W, H }) {
+// "fine": keep every digit. Mirrors show the steps between half floats.
+export function buildField({ alpha, boxes, W, H, air = false, fine = false }) {
     const field = distanceField(alpha, W, H);
-    const soft = blur(field, W, H, Math.round(W / 170));
-    const data = new Float32Array(W * H * 4);
+    if (air) {
+        const bulge = puff(field, W, H), data = new Float32Array(W * H * 2);
+        for (let i = 0; i < W * H; i++) {
+            data[i * 2] = field[i] / W;
+            data[i * 2 + 1] = bulge[i] / W;
+        }
+        return { pixels: fine ? data : toHalf(data) };
+    }
+    const soft = blur(field, W, H, Math.round(W / 170)), data = new Float32Array(W * H * 4);
     fillWordMap(data, boxes, W, H);
     for (let i = 0; i < W * H; i++) {
         data[i * 4] = field[i] / W;
         data[i * 4 + 3] = soft[i] / W;
     }
-    return toHalf(data);
+    return { pixels: toHalf(data) };
 }
 
 // Every pixel gets the nearest word in its row, so light and melt can spread past the letters.
@@ -153,8 +164,9 @@ function toHalf(data) {
 }
 
 if (typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlobalScope) {
+    postMessage({ hello: true });
     onmessage = ({ data }) => {
-        const pixels = buildField(data);
+        const { pixels } = buildField(data);
         postMessage({ id: data.id, W: data.W, H: data.H, pixels }, [pixels.buffer]);
     };
 }

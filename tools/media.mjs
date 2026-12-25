@@ -1,122 +1,95 @@
-// Makes the website's sound and moving pictures from the app's own files, and saves them in site/media.
-// Needs Edge or Chrome, and ffmpeg. Only run it again after changing the demo songs, tools/music.js or a style.
-// Usage: node tools/media.mjs [music|clips] [style]
+// Makes the website's music, moving pictures and stills from the app's own files, and saves them in site/media and docs/images.
+// Needs Edge or Chrome, and ffmpeg. Only run it again after changing a style, a demo song or its music.
+// Usage: node tools/media.mjs [music|clips|stills|all] [style ...]
 
 import { spawn } from 'node:child_process';
-import { createReadStream, existsSync, mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs';
-import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
-import { dirname, extname, join, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { STYLES } from '../core/pick.js';
+import { openStage, root } from './browser.mjs';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = join(root, 'site', 'media');
-const [what, only] = process.argv.slice(2), STYLES = ['afterglow', 'chrome', 'eclipse', 'pulse'].filter(s => !only || s === only);
-const FPS = 30, W = 1280, H = 720;
-// The part of each demo that loops on the page, in seconds.
-const CLIPS = { afterglow: [12.8, 19.4], chrome: [5.0, 11.2], eclipse: [14.3, 22.4], pulse: [8.2, 15.2] };
-// Thousands of moving points barely compress, so Pulse is smaller and a little softer.
-const POINTS = ['-vf', 'scale=960:-2:flags=area,hqdn3d=3:3:6:6', '-crf', '33'];
-const browser = [process.env.BROWSER, 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium-browser'].find(f => f && existsSync(f));
-if (!browser)
-    throw new Error('Set BROWSER to the path of Edge or Chrome.');
-mkdirSync(out, { recursive: true });
+const [what = 'all', ...only] = process.argv.slice(2), styles = STYLES.map(s => s.id).filter(id => !only.length || only.includes(id));
+const media = join(root, 'site', 'media'), images = join(root, 'docs', 'images'), FPS = 30;
+// The part of each demo that loops on the page, in seconds, and how hard it's packed.
+const CLIPS = {
+    afterglow: [12.8, 19.4, 25], chrome: [5.0, 11.2, 25], eclipse: [14.3, 22.4, 25], riot: [11.3, 17.2, 33], overdrive: [6.3, 13.6, 30],
+    encore: [9.6, 17.4, 27], helium: [4.75, 12.4, 30], darkroom: [7.0, 14.2, 27], pulse: [8.2, 15.2, 33],
+};
+// Thousands of moving points barely compress, so Pulse is a little softer.
+const SOFTER = { pulse: 'hqdn3d=3:3:6:6' };
+// Without these labels, browsers guess the colors, and guess wrong.
+const COLORS = 'setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709';
+// The moment each still shows.
+const STILLS = { riot: 7.1, overdrive: 23, encore: 14.6, helium: 14.3, darkroom: 9.2 };
+// Songs from tracks.js: how much brighter they get, in decibels, and where loud peaks are held back.
+const SOUND = { riot: [5, 0.78], overdrive: [9, 0.78], encore: [5, 0.78], helium: [7, 0.70], darkroom: [7, 0.68] };
+[media, images].forEach(folder => mkdirSync(folder, { recursive: true }));
 
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
-const server = createServer((ask, answer) => {
-    const file = join(root, normalize(decodeURIComponent(new URL(ask.url, 'http://x').pathname)));
-    if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile())
-        return answer.writeHead(404).end();
-    answer.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
-    createReadStream(file).pipe(answer);
-});
-await new Promise(done => server.listen(0, '127.0.0.1', done));
-const base = `http://127.0.0.1:${server.address().port}`, profile = mkdtempSync(join(tmpdir(), 'skyzic-media-'));
-const app = spawn(browser, ['--headless=new', '--remote-debugging-port=0', '--mute-audio', '--no-first-run', `--user-data-dir=${profile}`, `${base}/stage/index.html?manual&w=${W}&h=${H}`], { stdio: ['ignore', 'ignore', 'pipe'] });
-const port = await new Promise((done, fail) => {
-    let text = '';
-    app.stderr.on('data', d => {
-        text += d;
-        const found = text.match(/127\.0\.0\.1:(\d+)\/devtools/);
-        if (found)
-            done(found[1]);
+function ffmpeg(args, input) {
+    const p = spawn('ffmpeg', ['-y', '-hide_banner', ...args], { stdio: ['pipe', 'ignore', 'pipe'] });
+    let said = '';
+    p.stderr.on('data', d => {
+        said += d;
     });
-    setTimeout(() => fail(new Error('The browser did not start.')), 20000).unref();
-});
-let page;
-while (!page) {
-    page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page' && t.url.startsWith(base));
-    await new Promise(r => setTimeout(r, 200));
+    const ended = new Promise((done, fail) => p.on('close', code => code ? fail(new Error(said.slice(-900))) : done(said)));
+    if (input)
+        p.stdin.end(input);
+    return { write: data => new Promise(done => p.stdin.write(data, done)), end: () => (p.stdin.end(), ended), ended };
 }
-const socket = new WebSocket(page.webSocketDebuggerUrl), waiting = new Map();
-await new Promise(done => {
-    socket.onopen = done;
-});
-socket.onmessage = e => {
-    const { id, result } = JSON.parse(e.data);
-    waiting.get(id)?.(result);
-    waiting.delete(id);
-};
-let calls = 0;
-const run = code => new Promise((done, fail) => {
-    waiting.set(++calls, r => r.exceptionDetails ? fail(new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)) : done(r.result.value));
-    socket.send(JSON.stringify({ id: calls, method: 'Runtime.evaluate', params: { expression: code, awaitPromise: true, returnByValue: true } }));
-});
-const ffmpeg = args => {
-    const p = spawn('ffmpeg', ['-y', '-loglevel', 'error', ...args], { stdio: ['pipe', 'inherit', 'inherit'] });
-    return {
-        write: data => p.stdin.write(data) || new Promise(done => p.stdin.once('drain', done)),
-        end: () => new Promise((done, fail) => {
-            p.on('close', code => code ? fail(new Error('ffmpeg failed.')) : done());
-            p.stdin.end();
-        }),
-    };
-};
 
 async function saveMusic(style) {
-    const sound = await run(`import('/tools/music.js').then(async m => {
-        const b = await m.music('${style}'), l = b.getChannelData(0), r = b.getChannelData(1), both = new Float32Array(b.length * 2);
+    const page = await openStage(64, 64);
+    const sound = Buffer.from(await page.run(`import('/tools/${style in SOUND ? 'tracks' : 'music'}.js').then(async m => {
+        const b = await (m.track ?? m.music)('${style}'), l = b.getChannelData(0), r = b.getChannelData(1), both = new Float32Array(b.length * 2);
         for (let i = 0; i < b.length; i++) { both[i * 2] = l[i]; both[i * 2 + 1] = r[i]; }
         const bytes = new Uint8Array(both.buffer); let text = '';
         for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
-        return btoa(text); })`);
-    const file = ffmpeg(['-f', 'f32le', '-ar', '44100', '-ac', '2', '-i', '-', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'aac', '-b:a', '144k', '-movflags', '+faststart', join(out, `${style}.m4a`)]);
-    await file.write(Buffer.from(sound, 'base64'));
-    await file.end();
+        return btoa(text); })`), 'base64');
+    await page.close();
+    const raw = ['-f', 'f32le', '-ar', '44100', '-ac', '2', '-i', '-'];
+    let shape = 'loudnorm=I=-16:TP=-1.5:LRA=11';
+    if (style in SOUND) {
+        // Measure how loud it is, then turn it up or down as a whole, so the quiet parts stay quiet.
+        const [bright, limit] = SOUND[style], tone = `treble=g=${bright}:f=3400,bass=g=-1.5:f=90`;
+        const heard = await ffmpeg([...raw, '-af', `${tone},ebur128`, '-f', 'null', '-'], sound).ended;
+        const now = Number(heard.slice(heard.lastIndexOf('Integrated loudness')).match(/I:\s+(-?[\d.]+)/)[1]);
+        shape = `${tone},volume=${(-14 - now).toFixed(2)}dB,alimiter=limit=${limit}:attack=3:release=60:level=disabled,volume=-2dB`;
+    }
+    await ffmpeg([...raw, '-af', shape, '-ar', '44100', '-c:a', 'aac', '-aac_coder', 'fast', '-b:a', '160k', '-movflags', '+faststart', join(media, `${style}.m4a`)], sound).ended;
     console.log(`${style}.m4a`);
 }
 
 async function saveClip(style) {
-    const [from, to] = CLIPS[style], frames = Math.round((to - from) * FPS);
-    const file = ffmpeg(['-f', 'image2pipe', '-c:v', 'png', '-r', `${FPS}`, '-i', '-', ...(style === 'pulse' ? POINTS : ['-crf', '25']), '-c:v', 'libx264', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(out, `${style}.mp4`)]);
-    for (let i = 0; i < frames; i++) {
-        const t = from + i / FPS, since = i / FPS, k = Math.min(1, since / 2.2);
-        const pose = style === 'pulse' ? { to: 2, morph: k * k * (3 - 2 * k), since, open: 0.15 + 0.4 * Math.min(1, since / 5), around: since * 0.05 } : {};
-        const image = await run(`skyzic.frame('${style}', ${t}, ${JSON.stringify(pose)})`);
-        await file.write(Buffer.from(image.slice(image.indexOf(',') + 1), 'base64'));
-    }
+    const [from, to, crf] = CLIPS[style], width = style === 'afterglow' ? 1280 : 960;
+    const file = ffmpeg(['-f', 'image2pipe', '-c:v', 'png', '-r', `${FPS}`, '-i', '-',
+        '-vf', [`scale=${width}:-2:flags=area:in_range=full:out_range=tv:out_color_matrix=bt709`, SOFTER[style], 'format=yuv420p', COLORS].filter(Boolean).join(), '-c:v', 'libx264', '-preset', 'veryslow', '-crf', `${crf}`, '-movflags', '+faststart', join(media, `${style}.mp4`)]);
+    const page = await openStage(1280, 720, file.write), send = "const send = canvas => new Promise(r => canvas.toBlob(r, 'image/png')).then(body => fetch('/frame', { method: 'POST', body }));";
+    // Pulse has no words to follow, so its shape is moved by hand.
+    await page.run(style !== 'pulse' ? `(async () => { ${send} await skyzic.film('${style}', ${from}, ${to}, ${FPS}, send); })()` : `(async () => {
+        ${send}
+        for (let i = 0; i < ${Math.round((to - from) * FPS)}; i++) {
+            const since = i / ${FPS}, k = Math.min(1, since / 2.2);
+            await skyzic.frame('pulse', ${from} + since, { to: 2, morph: k * k * (3 - 2 * k), since, open: 0.15 + 0.4 * Math.min(1, since / 5), around: since * 0.05 });
+            await send(document.getElementById('stage'));
+        }
+    })()`);
     await file.end();
+    await page.close();
     console.log(`${style}.mp4`);
 }
 
-try {
-    while (!await run('!!window.skyzic'))
-        await new Promise(r => setTimeout(r, 200));
-    for (const style of STYLES) {
-        if (what !== 'clips')
-            await saveMusic(style);
-        if (what !== 'music')
-            await saveClip(style);
-    }
-} finally {
-    socket.close();
-    const closed = new Promise(done => app.once('close', done));
-    app.kill();
-    server.close();
-    await Promise.race([closed, new Promise(r => setTimeout(r, 3000))]);
-    try {
-        rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
-    } catch {
-        console.log(`Couldn't clear ${profile}`);
-    }
+async function saveStill(style) {
+    const page = await openStage(2560, 1440), url = await page.run(`skyzic.frame('${style}', ${STILLS[style]})`);
+    await page.close();
+    await ffmpeg(['-f', 'image2pipe', '-c:v', 'png', '-i', '-', '-vf', 'scale=1280:720:flags=area', '-q:v', '3', join(images, `${style}.jpg`)], Buffer.from(url.slice(url.indexOf(',') + 1), 'base64')).ended;
+    console.log(`${style}.jpg`);
+}
+
+for (const style of styles) {
+    await Promise.all([
+        ['music', 'all'].includes(what) && saveMusic(style),
+        ['clips', 'all'].includes(what) && saveClip(style),
+        ['stills', 'all'].includes(what) && style in STILLS && saveStill(style),
+    ]);
 }
 process.exit();

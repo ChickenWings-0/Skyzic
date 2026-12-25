@@ -6,8 +6,10 @@
 |---|---|
 | Fedora with GNOME first, Windows later | It's the main desktop, and the easier of the two to change |
 | Two modes only: Stage and Wave Bar | The desktop lyrics block and live wallpaper were dropped |
-| All four styles ship, and each song gets one automatically | Different songs suit different looks. Any style can be pinned |
+| All nine styles ship, and each song gets one automatically | Different songs suit different looks. Any style can be pinned |
 | Velvet was replaced by Eclipse, and Pulse was rebuilt | Owner's choice: bolder looks, more motion, and no cloth |
+| Riot, Overdrive, Encore, Helium and Darkroom were added in 0.4.0 | Owner's choice from eight drafts. They should feel like fan edits made for that song |
+| Not sure which look fits? Afterglow | It suits anything. A wrong mood is worse than a plain one |
 | Hindi, Punjabi and Urdu are shown in English letters by default | Owner's choice. Our own code does it, so nothing is sent anywhere and Windows gets it too |
 | Sound analysis is our own code | One tested version for both systems, with no extra packages |
 | Stage visuals use web technology | The same visuals can run on Fedora and Windows |
@@ -32,7 +34,7 @@
 | Risk | Effect | Plan |
 |---|---|---|
 | Bluetooth delay is reported as 0 | Lyrics and waves run early | Nudge keys, saved per audio device |
-| Stage is too heavy for slower graphics cards | Less smooth than it could be | It lowers its detail by itself. All four styles reach 240 frames a second on a fast card; slower ones are untested |
+| Stage is too heavy for slower graphics cards | Less smooth than it could be | It lowers its detail by itself, for each look. Built-in Radeon 780M graphics draw all nine at 1920x1080; weaker ones are untested |
 | YouTube titles are messy, and other videos look like songs | Wrong lyrics | Try several readings of the title, compare length, show only confident matches |
 | Auto BPM reads half or double speed | Waves feel wrong | x2 and ÷2 correction, saved per song |
 | Browser sound may mix several tabs | Waves react to the wrong sound | Accept at first; note it in the settings |

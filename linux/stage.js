@@ -1,7 +1,7 @@
 #!/usr/bin/env -S gjs -m
 // The fullscreen show. Started by the extension, or by hand:
-//   gjs -m linux/stage.js [--monitors=DP-1,HDMI-1] [--idle] [--demo=afterglow|chrome|eclipse|pulse] [--window]
-// For tests, --report=FILE (or SKYZIC_REPORT) keeps writing what the show is doing to a file.
+//   gjs -m linux/stage.js [--monitors=DP-1,HDMI-1] [--idle] [--demo=STYLE] [--window]
+// STYLE is one from core/pick.js, such as riot. For tests, --report=FILE (or SKYZIC_REPORT) keeps writing what the show is doing to a file.
 // While it runs, a line saying "leave" on standard input closes it gracefully.
 
 import Gdk from 'gi://Gdk?version=4.0';
@@ -117,6 +117,8 @@ class StageApp {
         } else if (message.type === 'error') {
             console.error(`Skyzic Stage: ${message.message}`);
             later(6000, () => this.quit());
+        } else if (message.type === 'warning') {
+            console.warn(`Skyzic Stage: ${message.message}`);
         } else if (message.type === 'nudge' && this.song) {
             this.#nudge(message.by);
         }

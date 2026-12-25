@@ -415,6 +415,9 @@ sealed class App : System.Windows.Application
             case "error":
                 _ = CloseLaterAsync(m.GetProperty("message").GetString());
                 break;
+            case "warning":
+                Log(m.GetProperty("message").GetString());
+                break;
             case "learned":
                 store.Write("profile:" + m.GetProperty("id").GetString(), m.GetProperty("profile").GetRawText());
                 break;
@@ -424,10 +427,12 @@ sealed class App : System.Windows.Application
         }
     }
 
+    static void Log(string? message) => File.AppendAllText(Path.Combine(Web.DataFolder, "errors.log"), $"{DateTime.Now:s} Stage: {message}\n");
+
     // Leave the message up long enough to be read.
     async Task CloseLaterAsync(string? message)
     {
-        File.AppendAllText(Path.Combine(Web.DataFolder, "errors.log"), $"{DateTime.Now:s} Stage: {message}\n");
+        Log(message);
         var failed = stage.ToList();
         await Task.Delay(6000);
         failed.ForEach(w => w.Close());

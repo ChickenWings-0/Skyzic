@@ -27,13 +27,13 @@ The extension starts the helper and Stage as separate programs. Stage does its o
 
 | Folder | Contents |
 |---|---|
-| `core/` | Shared logic with nothing system-specific: names, matching, lyrics, Hindi, Punjabi and Urdu letters, choreography, colors, sound analysis, song learning, wave shader |
-| `stage/` | Shared pages: Stage (`index.html`) and Wave Bar (`bar.html`), styles and fonts |
+| `core/` | Shared logic with nothing system-specific: names, matching, lyrics, Hindi, Punjabi and Urdu letters, choreography, picking a look, colors, sound analysis, song learning, wave shader |
+| `stage/` | Shared pages: Stage (`index.html`) and Wave Bar (`bar.html`), styles, fonts and pictures |
 | `linux/` | Player tracking, sound capture, lyrics cache, the Stage window and the helper |
 | `extension/` | GNOME extension and its settings |
 | `windows/` | Windows app (C#) |
 | `tests/` | Core tests, and `rig/` for tests in a real GNOME session |
-| `tools/` | Tools for drawing exact frames, and for the website and its music |
+| `tools/` | Tools for drawing exact frames, and for making the website, its music and the demo songs' covers |
 
 ## Song info
 
@@ -76,7 +76,19 @@ Each frame has four steps:
 
 **Eclipse** follows light rays as they bend around the black hole, in up to 120 steps for each pixel. **Pulse** draws about 518,000 points on the graphics card, and `core/build.js` decides when it bursts.
 
-A worker prepares each line's letters ahead of time, so new lines never cause a stutter. If frames take too long, Stage lowers its detail by itself.
+The newer looks draw a real scene first, and the words are part of it:
+
+| Look | How it works |
+|---|---|
+| Riot | Every page is laid out ahead of time. The ink, the dots and the paper are drawn over it |
+| Overdrive | `city.js` builds one street per song, and `signs.js` fills it with the song's own words |
+| Encore | `crowd.js` animates 2,000 people. They were modeled in 3D once, by `tools/art/people.js`, and are stored as cut-outs that can be lit from any side |
+| Helium | `puff.js` blows up each letter the way air would, and `balloons.js` packs hundreds of balloons that press against each other |
+| Darkroom | `paper.js` simulates sheets of paper, `liquid.js` the waves in the tray, and `things.js` holds the objects around them |
+
+`lens.js` adds the soft focus of a real camera to Helium and Darkroom.
+
+A worker prepares each line's letters ahead of time, so new lines never cause a stutter. If frames take too long, Stage lowers the detail of that look by itself. If a graphics card can't draw a look at all, another one takes over and the reason is written to the log.
 
 WebKitGTK normally holds pages near 60 frames a second. `linux/web.js` turns that off, so fast monitors can go higher.
 
@@ -114,7 +126,7 @@ On Fedora 45 with GNOME 51.2 on Wayland:
 | Ordinary videos get no lyrics | Yes, in the cases tested |
 | Time from shortcut to show | Under 1 second |
 | Cost of drawing a Stage frame at 2560x1440 | 1 to 3 ms on a fast graphics card |
-| All four styles on a real 240 Hz screen at 2560x1440 | About 240 frames a second; the slowest frame took 5 to 10 ms |
+| Afterglow, Chrome, Eclipse and Pulse on a real 240 Hz screen at 2560x1440 | About 240 frames a second; the slowest frame took 5 to 10 ms |
 | Hindi and Punjabi in English letters | All 209 words in a private check list came out as expected |
 | Urdu in English letters | Read through on 10 real songs. No Urdu letters were left over |
 | The clock stays put while lyric lines change | Yes |

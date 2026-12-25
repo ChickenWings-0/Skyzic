@@ -13,6 +13,20 @@ namespace Skyzic;
 
 sealed class SettingsWindow : Window
 {
+    // The same list as STYLES in core/pick.js. A test compares them.
+    static readonly (string Id, string Name, string Suits)[] Styles =
+    [
+        ("afterglow", "Afterglow", "Most songs"),
+        ("chrome", "Chrome", "Rap, electronic"),
+        ("eclipse", "Eclipse", "Dreamy songs, R&B"),
+        ("riot", "Riot", "Hard rap, punk, metal"),
+        ("overdrive", "Overdrive", "Trap, phonk, synthwave"),
+        ("encore", "Encore", "Dance, big sing-alongs"),
+        ("helium", "Helium", "Pop, party songs"),
+        ("darkroom", "Darkroom", "Slow songs, heartbreak"),
+        ("pulse", "Pulse", "Songs without lyrics"),
+    ];
+
     readonly Settings s;
     readonly Action apply;
     readonly System.Windows.Controls.TabControl tabs = new() { Margin = new Thickness(12) };
@@ -37,16 +51,19 @@ sealed class SettingsWindow : Window
         Slide(stage, "Idle minutes", 1, 60, "", () => s.StageIdleMinutes, v => s.StageIdleMinutes = v);
         Check(stage, "Stay open until I press Esc", "The mouse and other keys won't close the show.", () => s.StageStay, v => s.StageStay = v);
         Pick(stage, "Show on", [("primary", "Main monitor"), ("secondary", "Second monitor"), ("all", "All monitors")], () => s.StageMonitors, v => s.StageMonitors = v);
-        Pick(stage, "Style", [("auto", "Pick for each song"), ("afterglow", "Afterglow"), ("chrome", "Chrome"), ("eclipse", "Eclipse")], () => s.StageStyle, v => s.StageStyle = v);
+        Pick(stage, "Style", [("auto", "Pick for each song"), .. Styles.Where(l => l.Id != "pulse").Select(l => (l.Id, l.Name))], () => s.StageStyle, v => s.StageStyle = v,
+            "Songs without lyrics always use Pulse.");
         Check(stage, "Calm mode", "Less movement, and no cuts to black", () => s.StageCalm, v => s.StageCalm = v);
-        var previews = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        foreach (var name in new[] { "Afterglow", "Chrome", "Eclipse", "Pulse" })
+        var previews = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(-4, 8, -4, 0) };
+        foreach (var (look, number) in Styles.Select((l, i) => (l, i + 1)))
         {
-            var b = new Button { Content = name, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(14, 6, 14, 6) };
-            b.Click += (_, _) => demo(name.ToLowerInvariant());
+            var words = new StackPanel { Children = { new TextBlock { Text = $"{number}  {look.Name}", FontSize = 14 }, new TextBlock { Text = look.Suits, FontSize = 12, Opacity = 0.75, TextWrapping = TextWrapping.Wrap } } };
+            var b = new Button { Content = words, Margin = new Thickness(4), Padding = new Thickness(12, 8, 12, 8), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
+            System.Windows.Automation.AutomationProperties.SetName(b, $"{look.Name}, {look.Suits}");
+            b.Click += (_, _) => demo(look.Id);
             previews.Children.Add(b);
         }
-        Row(stage, "Preview", "Plays a short made-up song. Press Esc to close it.", previews, below: true);
+        Row(stage, "Preview", "Plays a short made-up song. Press Esc to close it. During any show, the number keys switch the style, and 0 goes back to the one picked for the song.", previews, below: true);
 
         var wave = Page();
         Check(wave, "Show waves on the taskbar", null, () => s.WaveEnabled, v => s.WaveEnabled = v);

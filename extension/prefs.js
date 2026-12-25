@@ -4,6 +4,7 @@ import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk?version=4.0';
 import { ExtensionPreferences, gettext as _ } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+import { STYLES } from './core/pick.js';
 
 const MODIFIERS = new Set([Gdk.KEY_Shift_L, Gdk.KEY_Shift_R, Gdk.KEY_Control_L, Gdk.KEY_Control_R, Gdk.KEY_Alt_L, Gdk.KEY_Alt_R,
     Gdk.KEY_Super_L, Gdk.KEY_Super_R, Gdk.KEY_Meta_L, Gdk.KEY_Meta_R, Gdk.KEY_ISO_Level3_Shift, Gdk.KEY_Caps_Lock]);
@@ -79,7 +80,7 @@ export default class SkyzicPreferences extends ExtensionPreferences {
         choice(start, 'stage-monitors', _('Show on'), [['primary', _('Main monitor')], ['secondary', _('Second monitor')], ['all', _('All monitors')]]);
 
         const look = group(stage, _('Look'));
-        choice(look, 'stage-style', _('Style'), [['auto', _('Pick for each song')], ['afterglow', 'Afterglow'], ['chrome', 'Chrome'], ['eclipse', 'Eclipse']],
+        choice(look, 'stage-style', _('Style'), [['auto', _('Pick for each song')], ...STYLES.filter(s => s.id !== 'pulse').map(s => [s.id, s.name])],
             _('Songs without lyrics always use Pulse'));
         toggle(look, 'stage-calm', _('Calm mode'), _('Less movement, and no cuts to black'));
 
@@ -87,9 +88,12 @@ export default class SkyzicPreferences extends ExtensionPreferences {
         toggle(words, 'lyrics-latin', _('Show Hindi, Punjabi and Urdu in English letters'), _('Converted automatically, so some spellings may be a little off.'));
 
         const preview = group(stage, _('Preview'), _('Plays a short made-up song. Press Esc to close it.'));
-        const buttons = new Gtk.Box({ spacing: 12, homogeneous: true });
-        for (const [id, name] of [['afterglow', 'Afterglow'], ['chrome', 'Chrome'], ['eclipse', 'Eclipse'], ['pulse', 'Pulse']]) {
-            const b = new Gtk.Button({ label: name });
+        const buttons = new Gtk.Grid({ column_spacing: 12, row_spacing: 12, column_homogeneous: true });
+        STYLES.forEach(({ id, name, suits }, i) => {
+            const text = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, margin_top: 6, margin_bottom: 6 });
+            text.append(new Gtk.Label({ label: `${i + 1}  ${name}` }));
+            text.append(new Gtk.Label({ label: suits, wrap: true, justify: Gtk.Justification.CENTER, css_classes: ['caption', 'dim-label'] }));
+            const b = new Gtk.Button({ child: text });
             b.connect('clicked', () => {
                 try {
                     Gio.Subprocess.new(['gjs', '-m', this.dir.resolve_relative_path('linux/stage.js').get_path(), `--demo=${id}`], Gio.SubprocessFlags.STDIN_PIPE);
@@ -97,14 +101,14 @@ export default class SkyzicPreferences extends ExtensionPreferences {
                     window.add_toast(new Adw.Toast({ title: e.message }));
                 }
             });
-            buttons.append(b);
-        }
+            buttons.attach(b, i % 3, Math.floor(i / 3), 1, 1);
+        });
         preview.add(buttons);
 
         const keys = group(stage, _('Keys during the show'));
         for (const [title, subtitle] of [
             ['[   ]', _('Move the lyrics earlier or later. Remembered for each speaker or headphone, and for each video.')],
-            ['1  2  3', _('Switch between Afterglow, Chrome and Eclipse')],
+            ['1  to  9', _('Switch the style')],
             ['0', _('Go back to the style picked for the song')],
             ['Esc', _('Close the show. Any other key does too, unless it\'s set to stay open.')],
         ])

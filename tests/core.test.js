@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { cleanTitle, cleanArtist, mainArtist, guesses, fold } from '../core/names.js';
 import { similarity, pick, score } from '../core/match.js';
 import { mistimed } from '../core/agree.js';
 import { parseLrc, parseLyricsFile, readLyrics, syllables, splitWords } from '../core/lyrics.js';
-import { compose, findChoruses, wrap, sample, titleCard, pickStyle } from '../core/compose.js';
+import { compose, findChoruses, wrap, sample, titleCard } from '../core/compose.js';
+import { STYLES, pickStyle } from '../core/pick.js';
 import { paletteFromPixels, seedOf } from '../core/palette.js';
 import { Analyzer } from '../core/analyzer.js';
 import { lookup } from '../core/lookup.js';
@@ -21,7 +22,7 @@ const still = { bass: 0, mid: 0, high: 0, level: 0, beat: 0 };
 
 test('every script can be loaded', async () => {
     const root = fileURLToPath(new URL('..', import.meta.url));
-    const files = ['core', 'stage', 'linux', 'extension', 'tools', 'tests'].flatMap(d => readdirSync(root + d, { recursive: true }).filter(f => f.endsWith('.js')).map(f => `${d}/${f}`));
+    const files = ['core', 'stage', 'linux', 'extension', 'tools', 'tests'].flatMap(d => readdirSync(root + d, { recursive: true }).filter(f => /\.m?js$/.test(f)).map(f => `${d}/${f}`));
     assert.ok(files.includes('extension/prefs.js') && files.length > 30, `${files.length} files`);
     const broken = await Promise.all(files.map(f => new Promise(done => execFile(process.execPath, ['--check', root + f], (e, _out, err) => done(e && `${f}: ${/\w*Error: .*/.exec(err)?.[0]}`)))));
     assert.deepEqual(broken.filter(Boolean), []);
@@ -174,7 +175,7 @@ test('the chorus is found and slams in after black', () => {
 test('lines never overlap, and every word is on screen while it is sung', () => {
     const songs = [songLines, ...Object.values(demos).map(d => d.lines)];
     for (const lines of songs) {
-        for (const style of ['afterglow', 'chrome', 'eclipse']) {
+        for (const { id: style } of STYLES) {
             const show = compose({ title: 't', artist: 'a' }, lines, style);
             show.lines.forEach((l, i) => {
                 assert.ok(l.to > l.from);
@@ -239,11 +240,52 @@ test('the same song is staged the same way every time', () => {
     assert.notDeepEqual(a.lines[0].x, compose({ title: 'other', artist: 'y' }, songLines).lines[0].x);
 });
 
+// Made-up verses. "each" is how long a line takes to sing.
+const song = (title, text, each, more = {}) => ({ title, artist: 'Nobody', lines: text.split('/').map((t, i) => ({ ...say(5 + i * each, t.trim()), end: 5 + (i + 1) * each })), ...more });
+const songs = {
+    riot: song('Kill The Lights', 'smash the glass and fight the war / we scream until the blood runs black / the devil wants a rage like this / no god no king just kill the lights', 2.2),
+    chrome: song('Top Floor', 'count my money while the whole block watch me count it twice again / diamonds on my chain and now the rich folks wanna shake my hand / came up from the bottom with my gang and never asked for no advice', 3),
+    overdrive: song('Night Drive', 'headlights on the empty road / midnight and the city glows / driving faster through the neon / street lights falling in a row', 2.8),
+    encore: song('Hands Up High', 'everybody sing it together / we will stand forever / oh oh oh / everybody sing it together / we will stand forever / oh oh oh', 3.4),
+    helium: song('Sugar Summer', 'dance with me honey all night / summer sugar feels so right / dance with me honey all night / shake it on the party floor / summer sugar feels so right', 2.6, { light: 0.8 }),
+    darkroom: song('Tere Bina', 'without you I cry / tears on goodbye / broken and lonely / yaad teri aayi', 4),
+    eclipse: song('Slow Orbit', 'floating past the moon / dreaming of the stars / dark sky ocean', 4.5, { light: 0.2 }),
+};
+
 test('style follows the song', () => {
-    assert.equal(pickStyle([]), 'pulse');
-    assert.equal(pickStyle([say(1, 'a b c d e f g h')]), 'chrome');
-    assert.equal(pickStyle([say(1, 'slow words')]), 'eclipse');
-    assert.equal(pickStyle([say(1, 'some words here now')]), 'afterglow');
+    for (const [style, s] of Object.entries(songs))
+        assert.equal(pickStyle(s, { light: s.light ?? 0.5 }), style, s.title);
+    assert.equal(pickStyle({ title: 'x', lines: [] }), 'pulse');
+    // The same words in Hindi letters.
+    assert.equal(pickStyle(song('तेरे बिना', 'तेरी याद में रोना / तन्हाई का दर्द / आँसू और जुदाई', 4)), 'darkroom');
+    // Nothing to go by.
+    assert.equal(pickStyle(song('Untitled', 'some words here now / another few of them / then something else again', 2.1)), 'afterglow');
+});
+
+test('a look that cannot be drawn is never picked', () => {
+    const all = STYLES.map(s => s.id), empty = { title: 'x', lines: [] };
+    for (const s of [...Object.values(songs), empty]) {
+        for (const only of all)
+            assert.equal(pickStyle(s, null, new Set(all.filter(id => id !== only))), only);
+    }
+});
+
+test('every look can be drawn, previewed, chosen in both settings windows, and seen on the website', () => {
+    const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), ids = STYLES.map(s => s.id), stage = read('stage/main.js');
+    assert.deepEqual(readdirSync(new URL('../stage/styles', import.meta.url)).sort(), ['common.js', ...ids.map(id => `${id}.js`)].sort());
+    assert.deepEqual(Object.keys(demos).sort(), [...ids].sort());
+    for (const id of ids) {
+        assert.ok(stage.includes(`from './styles/${id}.js'`), id);
+        assert.ok(!demos[id].art || existsSync(new URL(`../stage/${demos[id].art}`, import.meta.url)), `cover of ${id}`);
+        for (const file of [`docs/images/${id}.jpg`, `site/media/${id}.mp4`, `site/media/${id}.m4a`])
+            assert.ok(existsSync(new URL(`../${file}`, import.meta.url)), `${file} is missing. Make it with tools/media.mjs`);
+    }
+    const onSite = /const looks = \{\n([^]*?)\n\};/.exec(read('site/site.js'))[1];
+    assert.deepEqual([...onSite.matchAll(/^ {4}(\w+): \['[^']+', '[^']+'\],$/gm)].map(m => m[1]), ids);
+    const inWindows = [...read('windows/Skyzic/SettingsWindow.cs').matchAll(/^ {8}\("(\w+)", "([^"]+)", "([^"]+)"\),\r?$/gm)].map(([, id, name, suits]) => ({ id, name, suits }));
+    assert.deepEqual(inWindows, STYLES);
+    const [, key] = /name="stage-style"[^]*?<choices>([^]*?)<\/choices>/.exec(read('extension/schemas/org.gnome.shell.extensions.skyzic.gschema.xml'));
+    assert.deepEqual([...key.matchAll(/value="(\w+)"/g)].map(m => m[1]), ['auto', ...ids.filter(id => id !== 'pulse')]);
 });
 
 test('colors come from the cover', () => {

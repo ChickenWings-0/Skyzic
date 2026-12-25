@@ -4,7 +4,7 @@
 
 import { demos, demoAnchors } from '../core/demo.js';
 
-const hz = note => 440 * 2 ** ((note - 69) / 12);
+export const hz = note => 440 * 2 ** ((note - 69) / 12);
 
 // Chords are notes from low to high; each lasts one bar. The melody has one row for each line of the song.
 const SCORES = {
@@ -33,7 +33,8 @@ const SCORES = {
     },
 };
 
-function band(ctx) {
+/** The instruments, and what's needed to build more. */
+export function band(ctx) {
     const out = ctx.createDynamicsCompressor();
     Object.entries({ threshold: -14, knee: 10, ratio: 4, attack: 0.004, release: 0.18 }).forEach(([k, v]) => {
         out[k].value = v;
@@ -102,7 +103,7 @@ function band(ctx) {
     };
 
     return {
-        end, music,
+        end, music, drums, send, gain, filter, osc, hiss, hit, random,
         kick(t, v = 1) {
             const g = gain(0, drums), o = osc('sine', 160, t, t + 0.5, g);
             o.frequency.setValueAtTime(160, t);

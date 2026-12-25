@@ -56,6 +56,8 @@ With a stand-in player on one 2560x1440, 144 Hz screen and an RTX 4070 laptop:
 |---|---|
 | The show fills the screen, takes the keyboard, and closes again | Yes |
 | Frame rate of Afterglow | 144 a second; the slowest frame took 8 ms |
+| Frame rate of all nine previews | 144 a second; 99 of 100 frames took 10 ms or less |
+| All nine looks on built-in Radeon 780M graphics at 1920x1080 | Yes, with a few late frames and a little less detail in Afterglow |
 | Time from shortcut to song on screen | About 1.2 seconds |
 | Lyrics are found, kept, and follow the player's position | Yes |
 | A song without lyrics gets Pulse | Yes |
@@ -71,7 +73,7 @@ With a stand-in player on one 2560x1440, 144 Hz screen and an RTX 4070 laptop:
 
 - [ ] Lyrics are in time by ear with Spotify, YouTube and the Apple Music app
 - [ ] Apple Music: are artist and album split correctly, and does it report its position?
-- [ ] Keys `1`, `2`, `3`, `0`, `[` and `]` during the show
+- [ ] Keys `1` to `9`, `0`, `[` and `]` during the show
 - [ ] Hindi, Punjabi and Urdu lyrics show in English letters, and the setting turns that off
 - [ ] Without TranslucentTB: does the taskbar turn see-through, and is it normal again after quitting or a crash?
 - [ ] With TranslucentTB: the taskbar slides in over the waves cleanly, and they hide during fullscreen films and games

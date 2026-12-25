@@ -2,7 +2,7 @@
 
 ## A new version on GitHub
 
-1. Raise `Version` in `windows/Skyzic/Skyzic.csproj`, and run the tests.
+1. Raise `Version` in `windows/Skyzic/Skyzic.csproj`, and the same number in `package.json` and `extension/metadata.json`. Run the tests.
 2. Run `windows\build.ps1`.
 3. Make a GitHub release whose tag is the same number, such as `v0.2.0`. Attach `SkyzicSetup-…-x64.exe` and `Skyzic-…-x64-portable.zip` without renaming them. The website and "Check for updates" find them by name.
 
@@ -11,7 +11,8 @@
 It lives in `site/`, uses the app's own visuals, and always offers the newest GitHub release.
 
 - See it on your computer: `node tools/site.mjs --serve`
-- Make its music and clips again, after changing a style or a demo song: `node tools/media.mjs` (needs Edge or Chrome, and ffmpeg)
+- Make its music, clips and stills again, after changing a style or a demo song: `node tools/media.mjs all riot` (needs Edge or Chrome, and ffmpeg)
+- Draw the demo songs' covers again: `python tools/art/covers.py`
 - Put it online at <https://chickenwings-0.github.io/Skyzic/>: `tools/publish-site.sh`
 
 ## The Microsoft Store
@@ -40,4 +41,4 @@ The Store version differs from the download in three ways:
 
 **Notes for testers:** Play a song in any app with Windows media controls, such as Spotify or YouTube in a browser. Press Ctrl+Alt+L to start the show, and Esc to close it. No account is needed. Without music, open Settings from the tray icon and use the Preview buttons.
 
-**Description:** Press a button while music is playing, and your screen becomes the song. Skyzic shows the lyrics fullscreen, timed to the voice and colored by the album cover, in four styles. Its waves move along the bottom of your screen with the music. It works with Spotify, YouTube, Apple Music and most players that show up in Windows' media controls. Skyzic doesn't play music itself. Lyrics are looked up online and aren't available for every song. Free and open source.
+**Description:** Press a button while music is playing, and your screen becomes the song. Skyzic shows the lyrics fullscreen, timed to the voice and colored by the album cover. It has nine looks, from neon city streets to a packed concert, and picks one that suits the song. Its waves move along the bottom of your screen with the music. It works with Spotify, YouTube, Apple Music and most players that show up in Windows' media controls. Skyzic doesn't play music itself. Lyrics are looked up online and aren't available for every song. Free and open source.
