@@ -10,6 +10,8 @@ static class TerminalShow
     static readonly string Program = Path.Combine(AppContext.BaseDirectory, "terminal", "beatscope.exe");
     static readonly string Terminal = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps", "wt.exe");
 
+    static bool busy;
+
     /// <summary>False when Skyzic was built without it.</summary>
     public static bool Here { get; } = File.Exists(Program);
 
@@ -25,13 +27,55 @@ static class TerminalShow
         }
     }
 
-    /// <summary>Opens it, unless it's open already. False if Windows wouldn't start it.</summary>
-    public static bool Open(params string[] words)
+    /// <summary>Opens it, in place of one that's open. False if it didn't start.</summary>
+    public static async Task<bool> OpenAsync(string[] words)
     {
-        if (Running)
+        // The last press is still being worked on.
+        if (busy)
             return true;
-        // Windows Terminal can fill the screen. Without it, the program gets whichever console window Windows gives it.
-        return File.Exists(Terminal) && Start(Terminal, Logic.InWindowsTerminal(Program, words)) || Start(Program, words);
+        busy = true;
+        try
+        {
+            if (!await CloseAsync())
+                return false;
+            // Windows Terminal can fill the screen. Without it, the program gets whichever console window Windows gives it.
+            var full = File.Exists(Terminal) && Start(Terminal, Logic.InWindowsTerminal(Program, words));
+            if (!full && !Start(Program, words) || !await Becomes(true, 15))
+                return false;
+            // Pressing the shortcut again meanwhile gives Skyzic the keyboard. The show needs it.
+            nint window = 0;
+            for (var i = 0; full && window == 0 && i < 100; i++)
+            {
+                window = Native.FindWindow("CASCADIA_HOSTING_WINDOW_CLASS", "Skyzic");
+                if (window == 0)
+                    await Task.Delay(50);
+            }
+            if (window != 0)
+                Native.SetForegroundWindow(window);
+            return true;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    /// <summary>Asks it to close, and waits until it has. False if it won't.</summary>
+    public static async Task<bool> CloseAsync()
+    {
+        if (!Running)
+            return true;
+        if (EventWaitHandle.TryOpenExisting("Skyzic.Terminal.Close", out var close))
+            using (close)
+                close.Set();
+        return await Becomes(false, 5);
+    }
+
+    static async Task<bool> Becomes(bool running, int seconds)
+    {
+        for (var i = 0; i < seconds * 20 && Running != running; i++)
+            await Task.Delay(50);
+        return Running == running;
     }
 
     static bool Start(string file, IEnumerable<string> words)

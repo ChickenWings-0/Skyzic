@@ -100,7 +100,7 @@ Letters are stored as distance fields, which lets them melt, burn and stretch cl
 `terminal/` is beatscope, a whole program with its own player tracking, lyrics, sound analysis and nine styles. Skyzic for Windows ships the finished program and opens it; `TerminalShow.cs` is all the glue there is.
 
 - **Settings:** Skyzic passes the style, calm mode and "Look up lyrics online" along as options when it starts it.
-- **Is it open?** On Windows the program holds a mutex called `Skyzic.Terminal`. Skyzic checks it so a second one doesn't open and the idle show stays away, and the installer checks it before replacing files.
+- **Is it open?** On Windows the program holds a mutex called `Skyzic.Terminal`. Skyzic checks it so only one show is open at a time and the screen stays awake, and the installer checks it before replacing files. Skyzic closes it through an event, `Skyzic.Terminal.Close`.
 - **Saved files:** its lyrics, word times and headphone delays are in `%LOCALAPPDATA%\beatscope`, apart from Skyzic's.
 
 ## Testing

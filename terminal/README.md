@@ -52,7 +52,7 @@ large type need roughly 120 columns.
 | `l` | Lyrics on / off |
 | `h` | Status bar on / off |
 | `i` | Look the track up again, or identify it by sound |
-| `q` | Quit |
+| `q` / `Esc` | Quit |
 
 Some lyrics have a time for every word, others only for every line. In the second case
 beatscope looks for word times in other versions of the song and takes them over. If there

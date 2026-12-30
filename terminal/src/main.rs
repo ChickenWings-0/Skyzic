@@ -8,6 +8,7 @@ use beatscope::{
     net::{self, Cache},
     renderer::{ColorMode, FrameWriter},
     scenes::SceneKind,
+    skyzic,
     styles::StyleKind,
 };
 use crossterm::{
@@ -50,7 +51,7 @@ KEYS
   g / Tab   next genre scene, then Auto     l   lyrics on/off
   [ / ]     lyrics 50 ms earlier / later    h   status bar on/off
   , / .     sound heard 10 ms sooner / later (wireless headphones)
-  i         look up or identify the track   q   quit
+  i         look up or identify the track   q / Esc   quit
 
 ENVIRONMENT
   AUDD_API_TOKEN   lets `i` identify unknown audio by sound (audd.io)
@@ -135,7 +136,7 @@ fn main() -> Result<()> {
     if !stdout().is_terminal() {
         bail!("beatscope draws to a terminal; run it in one directly");
     }
-    announce();
+    skyzic::announce();
     if args.calibrate {
         let screen = Screen::enter()?;
         let r = calibrate::run();
@@ -145,16 +146,6 @@ fn main() -> Result<()> {
     }
     run(args)
 }
-
-/// Lets Skyzic and its installer see that the show is open. Windows drops the name with the program.
-#[cfg(windows)]
-fn announce() {
-    use windows::{Win32::System::Threading::CreateMutexW, core::w};
-    let _ = unsafe { CreateMutexW(None, false, w!("Skyzic.Terminal")) };
-}
-
-#[cfg(not(windows))]
-fn announce() {}
 
 /// Restores the terminal however the program ends.
 struct Screen;
@@ -201,7 +192,7 @@ fn run(args: Args) -> Result<()> {
 
     let period = Duration::from_secs_f64(1.0 / args.fps as f64);
     let mut pace = Pace::new(period);
-    while !app.should_quit() {
+    while !app.should_quit() && !skyzic::asked_to_close() {
         let begin = Instant::now();
         for e in keys.try_iter() {
             if let Event::Key(k) = e

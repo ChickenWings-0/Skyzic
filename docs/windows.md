@@ -16,7 +16,7 @@ Without the terminal show built, Skyzic runs but doesn't offer it. To build it, 
 
 To make the downloads, run `windows\build.ps1`. It puts a portable zip in `dist`, and an installer too if [Inno Setup 6 or newer](https://jrsoftware.org/isinfo.php) is installed or its `ISCC.exe` is passed with `-InnoSetup`. Neither needs the .NET SDK to run. Both include `THIRD-PARTY-NOTICES.txt`; update it when a bundled package changes.
 
-Skyzic then lives in the system tray. Click the icon or press `Ctrl+Alt+L` for the show, and `Ctrl+Alt+K` for the waves. (`Win+L` shortcuts are reserved by Windows.)
+Skyzic then lives in the system tray. Click the icon or press `Ctrl+Alt+L` for the show, `Ctrl+Alt+K` for the waves, and `Ctrl+Alt+T` for the terminal show. (`Win+L` shortcuts are reserved by Windows.)
 
 For each release, raise `Version` in `Skyzic.csproj` and tag the release with the same number, such as `v0.2.0`. Otherwise "Check for updates" won't notice it.
 
@@ -88,7 +88,7 @@ With a stand-in player on one 2560x1440, 144 Hz screen and an RTX 4070 laptop:
 - [ ] Idle start, that any key closes it, and that it stays away during games and films
 - [ ] Bluetooth headphones
 - [ ] The terminal show without Windows Terminal, and in the Microsoft Store version
-- [ ] An update is held back while the terminal show is open
+- [ ] An update closes the terminal show first
 - [ ] Two monitors with different scaling
 - [ ] Windows 10, and ARM
 - [ ] The Microsoft Store version on a real PC: it starts, hears music, saves settings, and starts with Windows
@@ -103,6 +103,7 @@ With a stand-in player on one 2560x1440, 144 Hz screen and an RTX 4070 laptop:
 
 ## Known differences from Fedora
 
+- The terminal show opens on the main monitor, whatever "Show on" says, and shows Hindi in its own letters.
 - On Windows 10, Skyzic hears everything the PC plays, not just the music app, so a call can move the waves. Windows 11 can single out one app.
 - A browser counts as one app, so all of its tabs are heard together.
 - The current lyric line can't be shown in the taskbar.

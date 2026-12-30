@@ -7,6 +7,7 @@ use crate::{
     audio_loopback::{AudioLoopback, Ring},
     delay::{Delays, LONGEST},
     listen::net::RATE,
+    skyzic,
 };
 use anyhow::{Result, bail};
 use crossterm::{
@@ -81,6 +82,9 @@ pub fn run() -> Result<String> {
     let mut found: Option<i32> = None;
     let begin = Instant::now();
     loop {
+        if skyzic::asked_to_close() {
+            return Ok("Nothing was changed.".into());
+        }
         let now = Instant::now();
         clicks.listen(&ring.lock().unwrap(), now);
         let device = audio.status().unwrap_or_default();
@@ -106,6 +110,9 @@ pub fn run() -> Result<String> {
                 (KeyCode::Char('r'), Some(_)) => (taps, found) = (vec![], None),
                 (KeyCode::Enter, Some(ms)) if !device.is_empty() => {
                     delays.set(&device, *ms);
+                    // The window may close with the program, so say it here too.
+                    draw(&device, &format!("Saved: {ms} ms"), &["The words now wait for these headphones.", ""], false)?;
+                    std::thread::sleep(Duration::from_millis(1800));
                     return Ok(format!("Saved: {device} is heard {ms} ms late. beatscope now waits that long."));
                 }
                 _ => {}

@@ -71,14 +71,14 @@ Want it to stay open while you use the mouse or keyboard? Turn on **Stay open un
 
 ![The terminal show](docs/images/terminal.jpg)
 
-On Windows, right-click the Skyzic icon and choose **Start the terminal show**. It fills the screen in Windows Terminal, or opens in a normal console window if you don't have that.
+On Windows, press `Ctrl+Alt+T`, or right-click the Skyzic icon and choose **Start the terminal show**. Press it again to close the show, or `Ctrl+Alt+L` to switch to Stage. It fills the screen in Windows Terminal, or opens in a normal console window if you don't have that.
 
 | Key | What it does |
 |---|---|
 | `1` to `9` | Relic, Riot, Ember, Cypher, Neon, Drift, Carnival, Aria, Pulse |
 | `A` | Back to the style picked for the song |
 | `[` `]` | Lyrics earlier or later |
-| `Q` | Close |
+| `Esc` or `Q` | Close |
 
 It listens for the singer on your computer to find out when each word is sung, so the second time you play a song the words fit better. With Bluetooth headphones, choose **Measure** once in the settings, under **Terminal**.
 
@@ -105,6 +105,7 @@ The Windows app is new, so [tell us](https://github.com/ChickenWings-0/Skyzic/is
 |---|---|
 | `Ctrl+Alt+L`, or click the tray icon | Start or close the show |
 | `Ctrl+Alt+K` | Turn the waves on or off |
+| `Ctrl+Alt+T` | Start or close the terminal show |
 | Right-click the tray icon | Menu, tempo correction, settings and updates |
 
 The waves sit behind the taskbar where Windows lets it turn see-through, and in their own strip where it doesn't.

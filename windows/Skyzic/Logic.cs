@@ -25,6 +25,7 @@ public sealed class Settings
 
     /// <summary>"auto", or the number of a style in terminal/src/styles.</summary>
     public string TerminalStyle { get; set; } = "auto";
+    public string TerminalHotkey { get; set; } = "Ctrl+Alt+T";
 
     public bool WaveEnabled { get; set; } = true;
     /// <summary>"behind" draws behind a see-through taskbar; "strip" is Skyzic's own strip; "auto" picks what works here.</summary>

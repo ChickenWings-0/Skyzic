@@ -17,5 +17,6 @@ pub mod metadata_cleaner;
 pub mod net;
 pub mod renderer;
 pub mod scenes;
+pub mod skyzic;
 pub mod styles;
 pub mod ui;

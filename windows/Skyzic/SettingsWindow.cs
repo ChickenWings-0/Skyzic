@@ -95,7 +95,8 @@ sealed class SettingsWindow : Window
         var text = Page();
         var open = new Button { Content = "Start", Padding = new Thickness(14, 6, 14, 6) };
         open.Click += (_, _) => terminal([]);
-        Row(text, "Terminal show", "The song as moving pictures made of text, with the words lit up as they're sung. Press Q in it to close it.", open);
+        Row(text, "Terminal show", "The song as moving pictures made of text, with the words lit up as they're sung. Press Esc to close it.", open);
+        Shortcut(text, "Shortcut", "Switches to the terminal show from anywhere, or closes it", () => s.TerminalHotkey, v => s.TerminalHotkey = v);
         Pick(text, "Style", [("auto", "Pick for each song"), .. TerminalStyles], () => s.TerminalStyle, v => s.TerminalStyle = v,
             "Press 1 to 9 during the show to switch, or A to let it pick again. Calm mode starts with Relic.");
         var demoText = new Button { Content = "Preview", Padding = new Thickness(14, 6, 14, 6) };
@@ -163,12 +164,6 @@ sealed class SettingsWindow : Window
 
     async Task InstallAsync(string version, Updates.Installer installer)
     {
-        // Setup can't replace a program that's open.
-        if (TerminalShow.Running)
-        {
-            updateNote.Text = $"Version {version} is ready to install. Close the terminal show first, then check again.";
-            return;
-        }
         using var stop = download = new CancellationTokenSource();
         update.Content = "Cancel";
         void Say(double done) => updateNote.Text = $"Downloading version {version}: {done:P0}. Skyzic will restart by itself.";
@@ -181,6 +176,8 @@ sealed class SettingsWindow : Window
                 if (download is not null && (int)(done * 100) > shown)
                     Say((shown = (int)(done * 100)) / 100.0);
             }), stop.Token);
+            // Setup can't replace a program that's open.
+            await TerminalShow.CloseAsync();
             // Setup waits for Skyzic to close, replaces it, and starts it again, also if something goes wrong.
             var setup = new System.Diagnostics.ProcessStartInfo(file) { UseShellExecute = false };
             foreach (var word in new[] { "/SILENT", "/SUPPRESSMSGBOXES", "/NOCANCEL", "/NORESTART", "/SP-", "/UPDATE=1", $"/DIR={AppContext.BaseDirectory.TrimEnd('\\')}" })

@@ -255,7 +255,7 @@ impl App {
     pub fn on_key(&mut self, key: KeyEvent, now: Instant) {
         match key.code {
             KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => self.quit = true,
-            KeyCode::Char('q' | 'Q') => self.quit = true,
+            KeyCode::Char('q' | 'Q') | KeyCode::Esc => self.quit = true,
             KeyCode::Char(c @ '1'..='9') => {
                 let slot = c as usize - '0' as usize;
                 match StyleKind::from_slot(slot) {
@@ -1019,8 +1019,11 @@ mod tests {
         assert_eq!(a.manual_scene, Some(SceneKind::Classical));
         a.on_key(KeyEvent::new(KeyCode::Char('g'), KeyModifiers::NONE), t0 + S);
         assert_eq!(a.manual_scene, None);
-        a.on_key(KeyEvent::new(KeyCode::Char('q'), KeyModifiers::NONE), t0 + S);
-        assert!(a.should_quit());
+        for k in [KeyCode::Char('q'), KeyCode::Esc] {
+            a.quit = false;
+            a.on_key(KeyEvent::new(k, KeyModifiers::NONE), t0 + S);
+            assert!(a.should_quit());
+        }
     }
 
     #[test]
