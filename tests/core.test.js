@@ -288,6 +288,13 @@ test('every look can be drawn, previewed, chosen in both settings windows, and s
     assert.deepEqual([...key.matchAll(/value="(\w+)"/g)].map(m => m[1]), ['auto', ...ids.filter(id => id !== 'pulse')]);
 });
 
+test('the terminal show has the styles its settings offer', () => {
+    const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+    const has = /const ALL: \[Self; \d+\] = \[([^\]]*)\]/.exec(read('terminal/src/styles/mod.rs'))[1].match(/\w+(?=,|$)/g);
+    const offered = /TerminalStyles =\s*\[([^\]]*)\]/.exec(read('windows/Skyzic/SettingsWindow.cs'))[1];
+    assert.deepEqual([...offered.matchAll(/\("(\d)", "(\w+)"\)/g)].map(m => [+m[1], m[2]]), has.map((name, i) => [i + 1, name]));
+});
+
 test('colors come from the cover', () => {
     const fill = (...c) => Uint8Array.from({ length: 400 }, (_, i) => c[i % 4]);
     const red = paletteFromPixels(fill(220, 30, 20, 255));

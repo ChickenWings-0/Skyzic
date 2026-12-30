@@ -140,6 +140,9 @@ sealed class App : System.Windows.Application
         menu.Items.Add(now);
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Start the show", null, (_, _) => ToggleStage());
+        var terminal = new Forms.ToolStripMenuItem { Visible = TerminalShow.Here };
+        terminal.Click += (_, _) => OpenTerminal();
+        menu.Items.Add(terminal);
         var wave = new Forms.ToolStripMenuItem("Wave Bar") { Checked = settings.WaveEnabled };
         wave.Click += (_, _) => ToggleWave();
         menu.Items.Add(wave);
@@ -156,6 +159,8 @@ sealed class App : System.Windows.Application
         menu.Opening += (_, _) =>
         {
             wave.Checked = settings.WaveEnabled;
+            terminal.Enabled = !TerminalShow.Running;
+            terminal.Text = terminal.Enabled ? "Start the terminal show" : "Terminal show (press Q in it to close)";
             now.Text = Describe().Replace("&", "&&");
         };
         tray.ContextMenuStrip = menu;
@@ -206,6 +211,8 @@ sealed class App : System.Windows.Application
                 OpenSettings();
                 window?.CheckForUpdates();
             }
+            else if (w == 7)
+                OpenTerminal("--demo");
             else
                 ToggleWave();
         }
@@ -216,7 +223,7 @@ sealed class App : System.Windows.Application
     {
         if (window is null)
         {
-            window = new SettingsWindow(settings, Apply, OpenDemo);
+            window = new SettingsWindow(settings, Apply, OpenDemo, OpenTerminal);
             window.Closed += (_, _) => window = null;
             if (Web.Offscreen)
                 (window.WindowStartupLocation, window.Left, window.ShowActivated) = (WindowStartupLocation.Manual, -30000, false);
@@ -363,6 +370,13 @@ sealed class App : System.Windows.Application
             _ = OpenStageAsync(false);
     }
 
+    void OpenTerminal(params string[] words)
+    {
+        CloseStage();
+        if (!TerminalShow.Open(words.Length > 0 ? words : Logic.TerminalWords(settings)))
+            tray.ShowBalloonTip(5000, "Skyzic", "Windows didn't let the terminal show start.", Forms.ToolTipIcon.Info);
+    }
+
     async void OpenDemo(string style) => await OpenStageAsync(false, $"?demo={style}");
 
     async Task OpenStageAsync(bool idle, string query = "")
@@ -491,7 +505,7 @@ sealed class App : System.Windows.Application
         }
         // A video isn't a song unless we found its lyrics, and nobody wants a film interrupted.
         if (settings.StageIdle && playing && song is not null && (!song.Browser || hasLyrics)
-            && Native.IdleTime() >= TimeSpan.FromMinutes(settings.StageIdleMinutes) && !Native.ScreenIsBusy())
+            && Native.IdleTime() >= TimeSpan.FromMinutes(settings.StageIdleMinutes) && !Native.ScreenIsBusy() && !TerminalShow.Running)
             _ = OpenStageAsync(true);
     }
 

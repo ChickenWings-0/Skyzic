@@ -3,6 +3,9 @@ Skyzic is made by ChickenWings-0 and licensed under GPL-3.0-only; see LICENSE.
 The Windows download also contains these files made by others, under their own licenses.
 The fonts' licenses are beside them, in web\stage\fonts.
 
+The terminal show (terminal\beatscope.exe) is beatscope by bhavya porwal, also under GPL-3.0-only. What it contains
+is listed in terminal\README.md under Credits and in terminal\THIRD-PARTY.txt, with more licenses in terminal\licenses.
+
 ================================================================================
 NAudio (NAudio.Core.dll, NAudio.Wasapi.dll)
 https://github.com/naudio/NAudio

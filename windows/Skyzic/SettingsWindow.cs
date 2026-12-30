@@ -27,6 +27,12 @@ sealed class SettingsWindow : Window
         ("pulse", "Pulse", "Songs without lyrics"),
     ];
 
+    // The same list as StyleKind in terminal/src/styles/mod.rs. A test compares them.
+    static readonly (string Id, string Name)[] TerminalStyles =
+    [
+        ("1", "Relic"), ("2", "Riot"), ("3", "Ember"), ("4", "Cypher"), ("5", "Neon"), ("6", "Drift"), ("7", "Carnival"), ("8", "Aria"), ("9", "Pulse"),
+    ];
+
     readonly Settings s;
     readonly Action apply;
     readonly System.Windows.Controls.TabControl tabs = new() { Margin = new Thickness(12) };
@@ -35,7 +41,7 @@ sealed class SettingsWindow : Window
     CancellationTokenSource? download;
     bool byHand;
 
-    public SettingsWindow(Settings settings, Action apply, Action<string> demo)
+    public SettingsWindow(Settings settings, Action apply, Action<string> demo, Action<string[]> terminal)
     {
         s = settings;
         this.apply = apply;
@@ -86,11 +92,24 @@ sealed class SettingsWindow : Window
         Pick(wave, "When music pauses", [("normal", "Return to the normal taskbar"), ("flat", "Settle to a flat line")], () => s.WavePaused, v => s.WavePaused = v);
         Slide(wave, "Frames per second", 15, 240, "", () => s.WaveFps, v => s.WaveFps = v);
 
+        var text = Page();
+        var open = new Button { Content = "Start", Padding = new Thickness(14, 6, 14, 6) };
+        open.Click += (_, _) => terminal([]);
+        Row(text, "Terminal show", "The song as moving pictures made of text, with the words lit up as they're sung. Press Q in it to close it.", open);
+        Pick(text, "Style", [("auto", "Pick for each song"), .. TerminalStyles], () => s.TerminalStyle, v => s.TerminalStyle = v,
+            "Press 1 to 9 during the show to switch, or A to let it pick again. Calm mode starts with Relic.");
+        var demoText = new Button { Content = "Preview", Padding = new Thickness(14, 6, 14, 6) };
+        demoText.Click += (_, _) => terminal(["--demo", .. Logic.TerminalWords(s)]);
+        Row(text, "Preview", "Plays a short made-up song without sound.", demoText);
+        var late = new Button { Content = "Measure", Padding = new Thickness(14, 6, 14, 6) };
+        late.Click += (_, _) => terminal(["--calibrate"]);
+        Row(text, "Bluetooth headphones", "Put them on and tap along to a few clicks, so the words land on the voice. Once for each pair.", late);
+
         var general = Page();
         Check(general, "Start with Windows", null, () => s.StartWithWindows, v => s.StartWithWindows = v);
         Check(general, "Show Hindi, Punjabi and Urdu in English letters", "Converted automatically, so some spellings may be a little off.",
             () => s.LatinLyrics, v => s.LatinLyrics = v);
-        Check(general, "Look up lyrics online", "Sends the song's title, artist, album and length to lrclib.net. Nothing else is sent, and sound never leaves this computer.",
+        Check(general, "Look up lyrics online", "Sends the song's title, artist, album and length to lrclib.net. " + (TerminalShow.Here ? "The terminal show also asks iTunes and MusicBrainz for the genre. " : "") + "Nothing else is sent, and sound never leaves this computer.",
             () => s.OnlineLyrics, v => s.OnlineLyrics = v);
 
         updateNote = Row(general, "Updates", StorePackage.Here ? "The Microsoft Store keeps Skyzic up to date." : $"You have version {Current}.", update)!;
@@ -107,7 +126,7 @@ sealed class SettingsWindow : Window
                 CheckForUpdates();
         };
 
-        foreach (var (title, page) in new[] { ("Stage", stage), ("Wave Bar", wave), ("General", general) })
+        foreach (var (title, page) in new[] { ("Stage", stage), ("Wave Bar", wave), ("Terminal", text), ("General", general) }.Where(p => p.Item2 != text || TerminalShow.Here))
             tabs.Items.Add(new TabItem { Header = title, Content = new ScrollViewer { Content = page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
         Content = tabs;
         Closed += (_, _) => download?.Cancel();
@@ -144,6 +163,12 @@ sealed class SettingsWindow : Window
 
     async Task InstallAsync(string version, Updates.Installer installer)
     {
+        // Setup can't replace a program that's open.
+        if (TerminalShow.Running)
+        {
+            updateNote.Text = $"Version {version} is ready to install. Close the terminal show first, then check again.";
+            return;
+        }
         using var stop = download = new CancellationTokenSource();
         update.Content = "Cancel";
         void Say(double done) => updateNote.Text = $"Downloading version {version}: {done:P0}. Skyzic will restart by itself.";

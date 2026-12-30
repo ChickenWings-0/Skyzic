@@ -9,8 +9,17 @@ $dist = Join-Path $root 'dist'
 $app = Join-Path $dist 'Skyzic'
 $version = ([xml](Get-Content $project)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 
+# The terminal show is written in Rust: https://rustup.rs
+$terminal = Join-Path $root 'terminal'
+if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { throw 'Rust was not found. It builds the terminal show. Get it from https://rustup.rs' }
+# From inside its folder, so its own .cargo\config.toml counts.
+Push-Location $terminal
+cargo build --release --locked --target-dir (Join-Path $terminal 'target')
+Pop-Location
+if ($LASTEXITCODE) { throw 'The terminal show could not be built.' }
+
 if (Test-Path $app) { Remove-Item $app -Recurse -Force }
-dotnet publish $project -c Release -r win-x64 --self-contained true -p:DebugType=none -o $app
+dotnet publish $project -c Release -r win-x64 --self-contained true -p:DebugType=none "-p:TerminalShow=$terminal\target\release\beatscope.exe" -o $app
 if ($LASTEXITCODE) { throw 'The build failed.' }
 
 $zip = Join-Path $dist "Skyzic-$version-x64-portable.zip"

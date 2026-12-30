@@ -17,8 +17,8 @@ LicenseFile={#Source}\LICENSE
 SetupIconFile=..\Skyzic\app.ico
 UninstallDisplayIcon={app}\Skyzic.exe
 UninstallDisplayName=Skyzic
-; Setup and uninstall wait for Skyzic to be closed.
-AppMutex=Skyzic.Running
+; Setup and uninstall wait for Skyzic and its terminal show to be closed.
+AppMutex=Skyzic.Running,Skyzic.Terminal
 OutputBaseFilename=SkyzicSetup-{#Version}-x64
 Compression=lzma2
 SolidCompression=yes

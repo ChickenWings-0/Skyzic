@@ -6,6 +6,7 @@
 |---|---|
 | Fedora with GNOME first, Windows later | It's the main desktop, and the easier of the two to change |
 | Two modes only: Stage and Wave Bar | The desktop lyrics block and live wallpaper were dropped |
+| The terminal show was added as a third | It's beatscope, a finished program, kept whole in `terminal/` so it can go on working by itself |
 | All nine styles ship, and each song gets one automatically | Different songs suit different looks. Any style can be pinned |
 | Velvet was replaced by Eclipse, and Pulse was rebuilt | Owner's choice: bolder looks, more motion, and no cloth |
 | Riot, Overdrive, Encore, Helium and Darkroom were added in 0.4.0 | Owner's choice from eight drafts. They should feel like fan edits made for that song |

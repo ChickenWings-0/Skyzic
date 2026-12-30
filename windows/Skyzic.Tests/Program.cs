@@ -76,6 +76,10 @@ var back = Settings.Load(path);
 Check("settings survive a restart", back.WavePattern == "liquid" && back.StageIdleMinutes == 9);
 Check("the show closes easily unless told to stay", !new Settings().StageStay && JsonSerializer.Deserialize<Settings>("{\"StageStay\":true}")!.StageStay);
 Check("Hindi and Punjabi are shown in English letters unless turned off", back.LatinLyrics && !JsonSerializer.Deserialize<Settings>("{\"LatinLyrics\":false}")!.LatinLyrics);
+Check("the terminal show picks a style, and stays offline when asked", Logic.TerminalWords(new Settings()).SequenceEqual(["--style", "auto"])
+    && Logic.TerminalWords(new Settings { TerminalStyle = "5", OnlineLyrics = false }).SequenceEqual(["--style", "5", "--offline"]));
+Check("calm mode keeps the terminal show calm", Logic.TerminalWords(new Settings { TerminalStyle = "2", StageCalm = true }).SequenceEqual(["--style", "1"]));
+Check("Windows Terminal gets one command, whatever the folder is called", Logic.InWindowsTerminal(@"C:\a;b\beatscope.exe", "--demo") is [.., @"C:\a\;b\beatscope.exe", "--demo"]);
 File.WriteAllText(path, "{ broken");
 Check("broken settings fall back to defaults", Settings.Load(path).StageIdleMinutes == 5);
 File.WriteAllText(path, """{"StageIdleMinutes": -4, "WaveFps": 9999}""");

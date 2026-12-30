@@ -32,6 +32,7 @@ The extension starts the helper and Stage as separate programs. Stage does its o
 | `linux/` | Player tracking, sound capture, lyrics cache, the Stage window and the helper |
 | `extension/` | GNOME extension and its settings |
 | `windows/` | Windows app (C#) |
+| `terminal/` | The terminal show, beatscope (Rust). A program of its own that shares no code with the rest |
 | `tests/` | Core tests, and `rig/` for tests in a real GNOME session |
 | `tools/` | Tools for drawing exact frames, and for making the website, its music and the demo songs' covers |
 
@@ -94,6 +95,14 @@ WebKitGTK normally holds pages near 60 frames a second. `linux/web.js` turns tha
 
 Letters are stored as distance fields, which lets them melt, burn and stretch cleanly. Every frame depends only on the time, so any moment can be reproduced for a screenshot.
 
+## The terminal show
+
+`terminal/` is beatscope, a whole program with its own player tracking, lyrics, sound analysis and nine styles. Skyzic for Windows ships the finished program and opens it; `TerminalShow.cs` is all the glue there is.
+
+- **Settings:** Skyzic passes the style, calm mode and "Look up lyrics online" along as options when it starts it.
+- **Is it open?** On Windows the program holds a mutex called `Skyzic.Terminal`. Skyzic checks it so a second one doesn't open and the idle show stays away, and the installer checks it before replacing files.
+- **Saved files:** its lyrics, word times and headphone delays are in `%LOCALAPPDATA%\beatscope`, apart from Skyzic's.
+
 ## Testing
 
 ```bash
@@ -105,6 +114,7 @@ tests/rig/run.sh tests/rig/videos.py                # YouTube titles, several pl
 tests/rig/run.sh tests/rig/idle.py                  # idle start and the settings window
 MONITORS="2560x1440@60 1920x1080@60" tests/rig/run.sh tests/rig/monitors.py
 dotnet run --project windows/Skyzic.Tests           # Windows logic, on any system
+(cd terminal && cargo test)                         # the terminal show, a few minutes the first time
 ```
 
 The rig runs a hidden GNOME Shell with its own home folder, settings and sound server, a fake player, and a fake lyrics service with made-up words. It can't touch your desktop, speakers or headphones. It needs ImageMagick (`magick`) for its test cover.

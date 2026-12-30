@@ -12,6 +12,7 @@ Press a button while music is playing, and your screen becomes the song.
 
 - **Stage** is a fullscreen lyric show, timed to the vocal and colored by the album cover. It has nine looks, and picks one that suits the song. It starts when you press the button, or by itself after 5 idle minutes of music.
 - **Wave Bar** turns the black background of the GNOME top bar into waves that move with the music.
+- **Terminal show** plays the song in a terminal window on Windows, as moving pictures made of text. It has nine styles of its own.
 
 ![Wave Bar patterns](docs/images/wave-bar.png)
 
@@ -66,9 +67,26 @@ Want it to stay open while you use the mouse or keyboard? Turn on **Stay open un
 
 **Using Bluetooth headphones?** They play sound slightly late, so tap `]` a few times until the words land on the voice. You only do this once.
 
+## The terminal show
+
+![The terminal show](docs/images/terminal.jpg)
+
+On Windows, right-click the Skyzic icon and choose **Start the terminal show**. It fills the screen in Windows Terminal, or opens in a normal console window if you don't have that.
+
+| Key | What it does |
+|---|---|
+| `1` to `9` | Relic, Riot, Ember, Cypher, Neon, Drift, Carnival, Aria, Pulse |
+| `A` | Back to the style picked for the song |
+| `[` `]` | Lyrics earlier or later |
+| `Q` | Close |
+
+It listens for the singer on your computer to find out when each word is sung, so the second time you play a song the words fit better. With Bluetooth headphones, choose **Measure** once in the settings, under **Terminal**.
+
+On Fedora you can build it and run it by hand. It's a program of its own, called beatscope: see [terminal/README.md](terminal/README.md).
+
 ## Privacy
 
-To find lyrics, Skyzic sends the song's title, artist, album and length to [lrclib.net](https://lrclib.net). You can turn this off in the settings. On Windows, pressing **Check for updates** asks GitHub for the newest version, then downloads and installs it if there is one. Skyzic never checks on its own. Sound is analyzed on your computer and is never saved or sent.
+To find lyrics, Skyzic sends the song's title, artist, album and length to [lrclib.net](https://lrclib.net). The terminal show also looks up the genre, by sending the same details to iTunes and MusicBrainz. You can turn all of this off in the settings. On Windows, pressing **Check for updates** asks GitHub for the newest version, then downloads and installs it if there is one. Skyzic never checks on its own. Sound is analyzed on your computer and is never saved or sent.
 
 ## Good to know
 
@@ -97,4 +115,4 @@ Planning and design notes are in [docs](docs/README.md). To run the tests, see [
 
 ## License
 
-[GPL-3.0](LICENSE), by ChickenWings-0. The fonts in `stage/fonts` are under the SIL Open Font License; their license files are next to them.
+[GPL-3.0](LICENSE), by ChickenWings-0. The fonts in `stage/fonts` are under the SIL Open Font License; their license files are next to them. The terminal show is by [bhavya porwal](https://github.com/Bhavya2007-18); what it's made from is listed in [its README](terminal/README.md#credits).

@@ -32,4 +32,14 @@
     <Content Include="..\..\LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- The terminal show. Built with Rust, and left out if it hasn't been. build.ps1 always builds it. -->
+  <PropertyGroup>
+    <TerminalShow Condition="'$(TerminalShow)' == ''">..\..\terminal\target\release\beatscope.exe</TerminalShow>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(TerminalShow)')">
+    <Content Include="$(TerminalShow)" Link="terminal\beatscope.exe" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\terminal\packaging\THIRD-PARTY.txt" Link="terminal\THIRD-PARTY.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\terminal\README.md" Link="terminal\README.md" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\terminal\assets\**\*.txt" LinkBase="terminal\licenses" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

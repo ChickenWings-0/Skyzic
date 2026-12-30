@@ -15,6 +15,14 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - run: npm test
+  terminal:
+    runs-on: windows-latest
+    defaults:
+      run: { working-directory: terminal }
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable && rustup default stable
+      - run: cargo test --locked
   windows:
     runs-on: windows-latest
     steps:
@@ -22,6 +30,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
       - run: dotnet run --project windows/Skyzic.Tests
+      - run: rustup update stable && rustup default stable
       - run: choco install innosetup --no-progress -y
       - run: windows/build.ps1
         shell: pwsh
