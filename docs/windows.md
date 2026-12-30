@@ -4,7 +4,7 @@ The app runs on Windows 11 (26H2, x64). Several things still need a person or ot
 
 ## Build and run
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download). Windows 11 already includes the WebView2 runtime.
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), and [Rust](https://rustup.rs) for the terminal show. Windows 11 already includes the WebView2 runtime.
 
 ```powershell
 git clone https://github.com/ChickenWings-0/Skyzic.git
@@ -12,9 +12,11 @@ cd Skyzic\windows\Skyzic
 dotnet run
 ```
 
+Without the terminal show built, Skyzic runs but doesn't offer it. To build it, run `cargo build --release` in the `terminal` folder first.
+
 To make the downloads, run `windows\build.ps1`. It puts a portable zip in `dist`, and an installer too if [Inno Setup 6 or newer](https://jrsoftware.org/isinfo.php) is installed or its `ISCC.exe` is passed with `-InnoSetup`. Neither needs the .NET SDK to run. Both include `THIRD-PARTY-NOTICES.txt`; update it when a bundled package changes.
 
-Skyzic then lives in the system tray. Click the icon or press `Ctrl+Alt+L` for the show, and `Ctrl+Alt+K` for the waves. (`Win+L` shortcuts are reserved by Windows.)
+Skyzic then lives in the system tray. Click the icon or press `Ctrl+Alt+L` for the show, `Ctrl+Alt+K` for the waves, and `Ctrl+Alt+T` for the terminal show. (`Win+L` shortcuts are reserved by Windows.)
 
 For each release, raise `Version` in `Skyzic.csproj` and tag the release with the same number, such as `v0.2.0`. Otherwise "Check for updates" won't notice it.
 
@@ -25,6 +27,7 @@ For each release, raise `Version` in `Skyzic.csproj` and tag the release with th
 | `App.cs` | Tray icon, shortcuts, idle start, passing songs and sound along |
 | `Media.cs` | What's playing, from Windows' media controls |
 | `Sound.cs`, `AppSound.cs` | Listens to the music app, or to everything if it can't be singled out |
+| `TerminalShow.cs` | Opens the terminal show, `terminal\beatscope.exe` |
 | `StageWindow.cs` | The fullscreen show; loads `stage/index.html` |
 | `BarWindow.cs` | The waves; loads `stage/bar.html` |
 | `Guard.cs` | Gives the taskbar its normal background back if Skyzic crashes |
@@ -68,6 +71,7 @@ With a stand-in player on one 2560x1440, 144 Hz screen and an RTX 4070 laptop:
 | Waves in their own strip | Yes |
 | Hidden waves aren't drawn | Yes |
 | Install, run and uninstall | Yes |
+| The terminal show opens full screen in Windows Terminal, once, and closes again | Yes. Under a second, but the very first time took several |
 
 ## Still to check
 
@@ -83,6 +87,8 @@ With a stand-in player on one 2560x1440, 144 Hz screen and an RTX 4070 laptop:
 - [ ] With "Stay open until I press Esc" on, only Esc closes the show, also after an idle start
 - [ ] Idle start, that any key closes it, and that it stays away during games and films
 - [ ] Bluetooth headphones
+- [ ] The terminal show without Windows Terminal, and in the Microsoft Store version
+- [ ] An update closes the terminal show first
 - [ ] Two monitors with different scaling
 - [ ] Windows 10, and ARM
 - [ ] The Microsoft Store version on a real PC: it starts, hears music, saves settings, and starts with Windows
@@ -97,6 +103,7 @@ With a stand-in player on one 2560x1440, 144 Hz screen and an RTX 4070 laptop:
 
 ## Known differences from Fedora
 
+- The terminal show opens on the main monitor, whatever "Show on" says, and shows Hindi in its own letters.
 - On Windows 10, Skyzic hears everything the PC plays, not just the music app, so a call can move the waves. Windows 11 can single out one app.
 - A browser counts as one app, so all of its tabs are heard together.
 - The current lyric line can't be shown in the taskbar.

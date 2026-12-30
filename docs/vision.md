@@ -2,10 +2,11 @@
 
 Press a button while music is playing and the screen becomes part of the song.
 
-## The two modes
+## The modes
 
 - **Stage:** a fullscreen lyric show in time with the music. It also works as a screensaver.
 - **Wave Bar:** the solid background of the top bar (Fedora) or taskbar (Windows) becomes waves that move with the music. Everything on the bar keeps working.
+- **Terminal show:** the song in a terminal window, as moving pictures made of text. Windows opens it from the tray icon; on Fedora it's run by hand.
 
 ## The button
 

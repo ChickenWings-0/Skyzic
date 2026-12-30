@@ -23,6 +23,10 @@ public sealed class Settings
     /// <summary>Only Escape closes the show, not the mouse or other keys.</summary>
     public bool StageStay { get; set; }
 
+    /// <summary>"auto", or the number of a style in terminal/src/styles.</summary>
+    public string TerminalStyle { get; set; } = "auto";
+    public string TerminalHotkey { get; set; } = "Ctrl+Alt+T";
+
     public bool WaveEnabled { get; set; } = true;
     /// <summary>"behind" draws behind a see-through taskbar; "strip" is Skyzic's own strip; "auto" picks what works here.</summary>
     public string WavePlace { get; set; } = "auto";
@@ -184,6 +188,18 @@ public static class Logic
         }
         return Convert.ToBase64String(bytes);
     }
+
+    /// <summary>What to ask the terminal show for. In calm mode it starts with Relic, the style meant for people who mind flashing.</summary>
+    public static string[] TerminalWords(Settings s)
+    {
+        string[] style = ["--style", s.StageCalm ? "1" : s.TerminalStyle];
+        return s.OnlineLyrics ? style : [.. style, "--offline"];
+    }
+
+    /// <summary>The words that make Windows Terminal open a program across the whole screen.</summary>
+    public static string[] InWindowsTerminal(string program, params string[] words) =>
+        // It reads a semicolon as the start of another command.
+        ["--window", "new", "--fullscreen", "new-tab", "--title", "Skyzic", "--suppressApplicationTitle", program.Replace(";", "\\;"), .. words];
 
     /// <summary>"Ctrl+Alt+L" to the numbers RegisterHotKey wants. Null if it isn't a usable shortcut.</summary>
     public static (uint Modifiers, uint Key)? ParseHotkey(string? text)

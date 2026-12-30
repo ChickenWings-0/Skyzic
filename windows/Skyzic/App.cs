@@ -17,7 +17,7 @@ sealed class App : System.Windows.Application
     readonly Settings settings = Settings.Load(SettingsPath);
     readonly Media media = new();
     readonly Sound sound = new();
-    const int EscapeKey = 6;
+    const int EscapeKey = 6, TerminalKey = 8;
     bool holdsEscape;
     readonly Store store = new(Path.Combine(Web.DataFolder, "library"));
     readonly List<StageWindow> stage = [];
@@ -140,6 +140,9 @@ sealed class App : System.Windows.Application
         menu.Items.Add(now);
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Start the show", null, (_, _) => ToggleStage());
+        var terminal = new Forms.ToolStripMenuItem { Visible = TerminalShow.Here };
+        terminal.Click += (_, _) => ToggleTerminal();
+        menu.Items.Add(terminal);
         var wave = new Forms.ToolStripMenuItem("Wave Bar") { Checked = settings.WaveEnabled };
         wave.Click += (_, _) => ToggleWave();
         menu.Items.Add(wave);
@@ -156,6 +159,7 @@ sealed class App : System.Windows.Application
         menu.Opening += (_, _) =>
         {
             wave.Checked = settings.WaveEnabled;
+            terminal.Text = TerminalShow.Running ? "Close the terminal show" : "Start the terminal show";
             now.Text = Describe().Replace("&", "&&");
         };
         tray.ContextMenuStrip = menu;
@@ -174,14 +178,13 @@ sealed class App : System.Windows.Application
 
     void BindKeys()
     {
-        var wanted = $"{settings.Hotkey}|{settings.WaveHotkey}";
+        var wanted = $"{settings.Hotkey}|{settings.WaveHotkey}|{settings.TerminalHotkey}";
         if (wanted == boundKeys)
             return;
         boundKeys = wanted;
-        for (var id = 1; id <= 2; id++)
+        foreach (var (id, text) in new[] { (1, settings.Hotkey), (2, settings.WaveHotkey), (TerminalKey, TerminalShow.Here ? settings.TerminalHotkey : "") })
         {
             Native.UnregisterHotKey(keys!.Handle, id);
-            var text = id == 1 ? settings.Hotkey : settings.WaveHotkey;
             // 0x4000: holding the keys down counts once.
             if (Logic.ParseHotkey(text) is { } k && !Native.RegisterHotKey(keys.Handle, id, k.Modifiers | 0x4000, k.Key))
                 tray.ShowBalloonTip(5000, "Skyzic", $"Another app already uses {text}. Choose a different shortcut in Settings.", Forms.ToolTipIcon.Info);
@@ -206,6 +209,10 @@ sealed class App : System.Windows.Application
                 OpenSettings();
                 window?.CheckForUpdates();
             }
+            else if (w == TerminalKey)
+                ToggleTerminal();
+            else if (w == 7)
+                OpenTerminal("--demo");
             else
                 ToggleWave();
         }
@@ -216,7 +223,7 @@ sealed class App : System.Windows.Application
     {
         if (window is null)
         {
-            window = new SettingsWindow(settings, Apply, OpenDemo);
+            window = new SettingsWindow(settings, Apply, OpenDemo, OpenTerminal);
             window.Closed += (_, _) => window = null;
             if (Web.Offscreen)
                 (window.WindowStartupLocation, window.Left, window.ShowActivated) = (WindowStartupLocation.Manual, -30000, false);
@@ -325,10 +332,10 @@ sealed class App : System.Windows.Application
         var delay = store.Get("output:" + sound.DeviceName, "delay", 0);
         Show($"skyzic.clock({JsonSerializer.Serialize(new { position, playing, offset = -(songDelay + delay), delay })})");
         bar?.Run(playing ? "skyzicBar.playing(true)" : "skyzicBar.playing(false)");
-        bar?.Arrange(settings.WaveEnabled && (playing || settings.WavePaused == "flat" && song is not null) && stage.Count == 0, settings.WavePlace);
+        bar?.Arrange(settings.WaveEnabled && (playing || settings.WavePaused == "flat" && song is not null) && stage.Count == 0 && !TerminalShow.Running, settings.WavePlace);
         sound.Listen(playing && (bar?.Seen == true || stage.Count > 0 && !demo), song?.App);
         // Pressing the button is like watching a video: keep the screen awake while music plays.
-        var stay = playing && stage.Count > 0 && !idleStarted;
+        var stay = playing && (stage.Count > 0 && !idleStarted || TerminalShow.Running);
         if (stay != awake)
         {
             awake = stay;
@@ -363,12 +370,32 @@ sealed class App : System.Windows.Application
             _ = OpenStageAsync(false);
     }
 
+    void ToggleTerminal()
+    {
+        if (TerminalShow.Running)
+            _ = TerminalShow.CloseAsync();
+        else
+            OpenTerminal();
+    }
+
+    async void OpenTerminal(params string[] words)
+    {
+        CloseStage();
+        if (!await TerminalShow.OpenAsync(words.Length > 0 ? words : Logic.TerminalWords(settings)))
+            tray.ShowBalloonTip(5000, "Skyzic", "Windows didn't let the terminal show start.", Forms.ToolTipIcon.Info);
+        // Stage was asked for while this was on its way.
+        if (stage.Count > 0)
+            _ = TerminalShow.CloseAsync();
+    }
+
     async void OpenDemo(string style) => await OpenStageAsync(false, $"?demo={style}");
 
     async Task OpenStageAsync(bool idle, string query = "")
     {
         if (stage.Count > 0)
             return;
+        // One show at a time. This one covers the other while it closes.
+        _ = TerminalShow.CloseAsync();
         idleStarted = idle;
         openedAt = DateTime.UtcNow;
         demo = query.Length > 0;
@@ -491,7 +518,7 @@ sealed class App : System.Windows.Application
         }
         // A video isn't a song unless we found its lyrics, and nobody wants a film interrupted.
         if (settings.StageIdle && playing && song is not null && (!song.Browser || hasLyrics)
-            && Native.IdleTime() >= TimeSpan.FromMinutes(settings.StageIdleMinutes) && !Native.ScreenIsBusy())
+            && Native.IdleTime() >= TimeSpan.FromMinutes(settings.StageIdleMinutes) && !Native.ScreenIsBusy() && !TerminalShow.Running)
             _ = OpenStageAsync(true);
     }
 
